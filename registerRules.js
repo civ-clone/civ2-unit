@@ -145,10 +145,10 @@ const register = (game) => {
     // Units going obsolete, as a set a game can switch off.
     game.ruleSets.register(new RuleSet_1.default(RuleSets_1.OBSOLESCENCE, ...Requirements_1.obsoletedBy.map((entry) => entry.id)));
     const cityUnits = (0, cityUnitRules_1.default)('civ2-unit', {
-        buildPreferencesRegistry: game.buildPreferences,
         cityBuildRegistry: game.cityBuilds,
         cityGrowthRegistry: game.cityGrowth,
         cityRegistry: game.cities,
+        clientRegistry: game.clients,
         engine: game.engine,
         unitImprovementRegistry: game.unitImprovements,
         unitRegistry: game.units,

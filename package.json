@@ -158,7 +158,7 @@
     "@civ-clone/base-unit-artillery": "^0.1.0",
     "@civ-clone/base-unit-battleship": "^0.1.1",
     "@civ-clone/base-unit-bomber": "^0.1.1",
-    "@civ-clone/base-unit-build": "^0.1.0",
+    "@civ-clone/base-unit-build": "^0.1.2",
     "@civ-clone/base-unit-cannon": "^0.1.0",
     "@civ-clone/base-unit-caravan": "^0.1.1",
     "@civ-clone/base-unit-carrier": "^0.1.2",

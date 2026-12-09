@@ -205,10 +205,10 @@ export const register = (game: Game): void => {
   const cityUnits = cityUnitRules(
     'civ2-unit',
     {
-      buildPreferencesRegistry: game.buildPreferences,
       cityBuildRegistry: game.cityBuilds,
       cityGrowthRegistry: game.cityGrowth,
       cityRegistry: game.cities,
+      clientRegistry: game.clients,
       engine: game.engine,
       unitImprovementRegistry: game.unitImprovements,
       unitRegistry: game.units,

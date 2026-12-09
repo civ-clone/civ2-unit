@@ -15,7 +15,7 @@ export declare const shortStep: {
   ) => boolean;
   expectedCost: (movement: number) => number;
 };
-/** A new city's first defender, if its player asks for one: the defensive units, strongest defence first. */
+/** A person's new city's first defender: the defensive units, strongest defence first. */
 export declare const defenders: (typeof Unit)[];
 /** base-unit-lifecycle's rule that destroys a defeated defender's stack, which says where it doesn't. */
 export declare const DESTROY_STACK_RULE =

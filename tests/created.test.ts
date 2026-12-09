@@ -64,7 +64,9 @@ describe("a city's first build and repeated unit", (): void => {
   it('registers both rules under the ids it exports', async (): Promise<void> => {
     const { game } = await setUp();
 
-    expect(game.rules.getById(FIRST_BUILD_DEFENDER_RULE)).not.to.undefined;
-    expect(game.rules.getById(REPEAT_UNIT_RULE)).not.to.undefined;
+    expect(game.rules.getById(FIRST_BUILD_DEFENDER_RULE)).to.exist;
+    expect(game.rules.getById(REPEAT_UNIT_RULE)).to.exist;
+    expect(game.rules.getById('civ2-unit:city/created/no-such-rule')).not.to
+      .exist;
   });
 });

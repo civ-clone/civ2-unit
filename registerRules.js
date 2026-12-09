@@ -69,7 +69,7 @@ exports.shortStep = {
         remaining > cost * randomNumberGenerator(),
     expectedCost: (movement) => movement,
 };
-/** A new city's first defender, if its player asks for one: the defensive units, strongest defence first. */
+/** A person's new city's first defender: the defensive units, strongest defence first. */
 exports.defenders = units_1.units
     .map((row, index) => [
     row,

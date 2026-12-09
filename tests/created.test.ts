@@ -1,3 +1,4 @@
+import { FIRST_BUILD_DEFENDER_RULE, REPEAT_UNIT_RULE } from '../RuleIds';
 import { Diplomat, Spy, Warrior } from '../Units';
 import { addCity, setUp } from './lib/game';
 import Communism from '@civ-clone/base-government-communism/Communism';
@@ -54,5 +55,18 @@ describe('veteran units of the diplomacy role under Communism', (): void => {
 
   it('leaves a Diplomat no city built as it is', async (): Promise<void> => {
     expect(await built(Communism, Diplomat, false)).to.false;
+  });
+});
+
+// civ-clone/web-renderer#1828: a person's new city starts on a defender, and their city repeats a unit, as rules a rule
+//  set (civ2-enhanced's) supersedes by these ids.
+describe("a city's first build and repeated unit", (): void => {
+  it('registers both rules under the ids it exports', async (): Promise<void> => {
+    const { game } = await setUp();
+
+    expect(game.rules.getById(FIRST_BUILD_DEFENDER_RULE)).to.exist;
+    expect(game.rules.getById(REPEAT_UNIT_RULE)).to.exist;
+    expect(game.rules.getById('civ2-unit:city/created/no-such-rule')).not.to
+      .exist;
   });
 });

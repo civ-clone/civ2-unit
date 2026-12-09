@@ -100,7 +100,7 @@ export const shortStep = {
   expectedCost: (movement: number): number => movement,
 };
 
-/** A new city's first defender, if its player asks for one: the defensive units, strongest defence first. */
+/** A person's new city's first defender: the defensive units, strongest defence first. */
 export const defenders: (typeof Unit)[] = units
   .map((row: UnitRow, index: number): [UnitRow, typeof Unit] => [
     row,
@@ -205,10 +205,10 @@ export const register = (game: Game): void => {
   const cityUnits = cityUnitRules(
     'civ2-unit',
     {
-      buildPreferencesRegistry: game.buildPreferences,
       cityBuildRegistry: game.cityBuilds,
       cityGrowthRegistry: game.cityGrowth,
       cityRegistry: game.cities,
+      clientRegistry: game.clients,
       engine: game.engine,
       unitImprovementRegistry: game.unitImprovements,
       unitRegistry: game.units,

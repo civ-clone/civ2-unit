@@ -419,8 +419,12 @@ describe('strength', (): void => {
         } as never,
         requirementRegistry,
         playerResearchRegistry: {
+          // A research's player too, as base-wonder asks whether it's the barbarians' (civ-clone/civ2-unit#18).
           some: (test: (research: unknown) => boolean) =>
-            test({ completed: () => obsolete }),
+            test({
+              completed: () => obsolete,
+              player: () => ({ civilization: () => null }),
+            }),
         } as never,
         cityImprovementRegistry: {
           getByCity: () => (walls ? [new CityWalls()] : []),

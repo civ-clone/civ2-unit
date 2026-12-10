@@ -44,6 +44,7 @@ const RevoltIncited_1 = require("@civ-clone/base-unit-action-incite-revolt/Rules
 const StealTechnology_1 = require("@civ-clone/base-unit-action-steal-technology/StealTechnology");
 const SubvertCity_1 = require("@civ-clone/base-unit-action-incite-revolt/SubvertCity");
 const TechnologyStolen_1 = require("@civ-clone/base-unit-action-steal-technology/Rules/TechnologyStolen");
+const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
 const UnitBribed_1 = require("@civ-clone/base-unit-action-bribe-unit/Rules/UnitBribed");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
 const Yields_1 = require("@civ-clone/civ2-city/Yields");
@@ -413,6 +414,10 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
             target.setStatus(null);
             target.setActive();
             engine.emit('unit:bribed', target, briber, previousOwner, cost);
+            // Not onto a square an add-on's `CanEnter` rules keep the briber off: bribed, it stays where it is.
+            if (!(0, CanEnter_1.canEnter)(unit, action.to(), action.from(), ruleRegistry)) {
+                return true;
+            }
             // A land briber goes on to a ship it bribed at sea only by boarding it, when it has room
             //  (`unit_move.cpp:1507-1513`); otherwise it stays where it is.
             if (!action.to().isLand() && action.from().isLand()) {

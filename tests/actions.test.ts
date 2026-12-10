@@ -4,6 +4,9 @@ import Writing from '@civ-clone/base-science-advance-writing/Writing';
 // Civilization II's new orders and the rules around them, as civ2-unit registers them (survey-units §4.1, §5.1 and §7;
 //  OpenCiv2 richardpenman/civ2@49f26ec).
 import airliftShotDown, { airliftThreat } from '../Rules/Unit/airlift';
+import CanEnter from '@civ-clone/core-unit/Rules/CanEnter';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
@@ -354,6 +357,39 @@ describe('paradrop, airlift and sabotage', function (): void {
     game.cityImprovements.register(new Airport(to, game.rules));
 
     expect(actionNames(musketeers, at(5, 5))).to.include('Airlift');
+  });
+
+  it("drops and airlifts nowhere an add-on's `CanEnter` rules keep the unit off", async (): Promise<void> => {
+    const { game, player, at } = await setUp((): typeof Terrain => Grassland),
+      from = addCity(game, player, at(0, 0), 'Base'),
+      to = addCity(game, player, at(4, 4), 'To'),
+      paratrooper = new Paratrooper(null, player, at(0, 0), game.rules),
+      musketeers = new Musketeers(null, player, at(0, 0), game.rules),
+      paradrop = game.rules.getById('civ2-unit:unit/action/paradrop')!;
+
+    paratrooper.moves().set(paratrooper.movement().value());
+    musketeers.moves().set(1);
+    game.cityImprovements.register(new Airport(from, game.rules));
+    game.cityImprovements.register(new Airport(to, game.rules));
+
+    expect(actionNames(paratrooper, at(5, 5))).to.include('Paradrop');
+    expect(actionNames(musketeers, at(4, 4))).to.include('Airlift');
+
+    game.rules.register(
+      new CanEnter(
+        new Criterion(
+          (unit: Unit, target: Tile): boolean =>
+            target === at(5, 5) || target === at(4, 4)
+        ),
+        new Effect((): boolean => false)
+      )
+    );
+
+    expect(actionNames(paratrooper, at(5, 5))).to.not.include('Paradrop');
+    // The rule the client asks of each distant square directly (web-renderer's `actionTargets`) says no too.
+    expect(paradrop.validate(paratrooper, at(5, 5), at(0, 0))).to.equal(false);
+    expect(actionNames(paratrooper, at(5, 6))).to.include('Paradrop');
+    expect(actionNames(musketeers, at(4, 4))).to.not.include('Airlift');
   });
 
   it("offers a person's Spy, not a Diplomat or a computer's Spy, sabotage of another player's lone unit, and each a bribe (`spy_unit_mission`)", async (): Promise<void> => {

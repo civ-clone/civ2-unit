@@ -205,6 +205,7 @@ import UnitAction from '@civ-clone/core-unit/Action';
 import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
 import { Water } from '@civ-clone/core-terrain/Types';
 import domainMoveCriteria from '@civ-clone/base-unit-action-rules/lib/criteria/move';
+import { canEnterCriterion } from '@civ-clone/core-unit/Rules/CanEnter';
 import { isA } from '@civ-clone/core-unit/traits';
 import { joinableCity } from '@civ-clone/base-unit-action-join-city/joinableCity';
 import landing from '@civ-clone/base-unit-action-rules/lib/criteria/landing';
@@ -532,6 +533,7 @@ export const getRules = ({
     //  (`unit_move_dir_enemy_city`).
     captureCityCriteria = buildCaptureCityCriteria({
       cityRegistry,
+      ruleRegistry,
       unitRegistry,
     }).map(
       (criterion: Criterion): Criterion =>
@@ -600,7 +602,7 @@ export const getRules = ({
     //  (`tile_zoc_unit_adjacent` skips `TREATY_ALLIANCE`). A city's square, anyone's, is in no zone; nor is a move onto a square
     //  that holds units, or off a ship.
     moveCriteria = domainMoveCriteria(
-      { cityRegistry, unitRegistry },
+      { cityRegistry, ruleRegistry, unitRegistry },
       zoneOfControl(unitRegistry, {
         exemptMovers: [
           (unit: Unit): boolean => !isA(unit, Land),
@@ -656,6 +658,7 @@ export const getRules = ({
       automateCriteria,
     } = orders({ cityRegistry, ruleRegistry, unitImprovementRegistry }),
     { embarkCriteria, disembarkCriteria, unloadCriteria } = transport({
+      ruleRegistry,
       transportRegistry,
       unitRegistry,
     }),
@@ -740,6 +743,8 @@ export const getRules = ({
                 (tileUnit: Unit): boolean => tileUnit.player() === unit.player()
               )
           ),
+          // An add-on's `CanEnter` rules can keep it off the square, as they do a move.
+          canEnterCriterion(ruleRegistry),
         ],
         effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
           new LandAircraft(
@@ -1060,6 +1065,8 @@ export const getRules = ({
             type: 'paradrop_from',
             subject: Airbase,
           }) as unknown as Criterion,
+          // Not onto a square an add-on's `CanEnter` rules keep the unit off.
+          canEnterCriterion(ruleRegistry),
         ],
         effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
           new Paradrop(
@@ -1092,6 +1099,8 @@ export const getRules = ({
             subject: Airport,
             unit: Land,
           }) as unknown as Criterion,
+          // Not into a city on a square an add-on's `CanEnter` rules keep the unit off.
+          canEnterCriterion(ruleRegistry),
         ],
         effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
           new Airlift(

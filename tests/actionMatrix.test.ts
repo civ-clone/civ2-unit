@@ -2,7 +2,10 @@ import { Cell, offered, scenarios, setUp } from './lib/matrix';
 import { Engineer, Settlers, Warrior } from '../Units';
 import { readFileSync, writeFileSync } from 'fs';
 import Action from '@civ-clone/core-unit/Rules/Action';
+import CanEnter from '@civ-clone/core-unit/Rules/CanEnter';
 import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
+import Tile from '@civ-clone/core-world/Tile';
 import { Game } from '@civ-clone/core-game/Game';
 import Unit from '@civ-clone/core-unit/Unit';
 import UnitTraits from '@civ-clone/core-unit/Rules/UnitTraits';
@@ -212,7 +215,71 @@ describe('unit actions', function (): void {
     }
 
     expect(cells).length(51 * 21);
-    // 362421 since core-unit 0.1.34 and base-unit-action-rules 0.1.7's `CanEnter` rules.
-    expect(count).to.equal(362421);
+    // 362421 since core-unit 0.1.34 and base-unit-action-rules 0.1.7's `CanEnter` rules. 362428 since civ2-unit's own
+    //  entering rows (land-aircraft, paradrop, airlift) ask them too, last, in the cells where their earlier criteria
+    //  hold.
+    expect(count).to.equal(362428);
+  });
+});
+
+// An add-on's `CanEnter` rules (core-unit) keep a unit off a square whatever the ruleset says. With one refusing the
+//  target square of every cell, no action that would leave the unit there (or route it there) is offered, and every
+//  other action still is.
+describe('unit actions onto a square no unit may enter', function (): void {
+  this.timeout(300000);
+
+  const entering = [
+    'AbortMove',
+    'Airlift',
+    'CaptureCity',
+    'Disembark',
+    'Embark',
+    'GoTo',
+    'LandAircraft',
+    'Move',
+    'Paradrop',
+    'RailroadTo',
+    'RoadTo',
+    'SneakCaptureCity',
+    'SneakMove',
+  ];
+
+  it('offers none that enters it, and all the others', async (): Promise<void> => {
+    let refused = 0;
+
+    for (const UnitType of unitTypes) {
+      for (const scenario of scenarios) {
+        const { game, ...cell } = await setUp(scenario, UnitType),
+          before = offered(cell);
+
+        if (cell.to === cell.from) {
+          continue;
+        }
+
+        game.rules.register(
+          new CanEnter(
+            new Criterion((unit: Unit, to: Tile): boolean => to === cell.to),
+            new Effect((): boolean => false)
+          )
+        );
+
+        const after = offered(cell),
+          label = `${UnitType.name} in "${scenario.name}"`,
+          kept = (name: string): boolean =>
+            name !== 'Overruled' && !entering.includes(name);
+
+        expect(
+          after.filter((name: string): boolean => entering.includes(name)),
+          label
+        ).to.eql([]);
+        expect(after.filter(kept), label).to.eql(before.filter(kept));
+
+        if (before.some((name: string): boolean => entering.includes(name))) {
+          refused++;
+        }
+      }
+    }
+
+    expect(refused).to.above(100);
   });
 });

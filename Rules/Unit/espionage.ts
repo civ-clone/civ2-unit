@@ -117,6 +117,7 @@ import StealTechnology from '@civ-clone/base-unit-action-steal-technology/StealT
 import SubvertCity from '@civ-clone/base-unit-action-incite-revolt/SubvertCity';
 import TechnologyStolen from '@civ-clone/base-unit-action-steal-technology/Rules/TechnologyStolen';
 import Unit from '@civ-clone/core-unit/Unit';
+import { canEnter } from '@civ-clone/core-unit/Rules/CanEnter';
 import UnitBribed from '@civ-clone/base-unit-action-bribe-unit/Rules/UnitBribed';
 import Captured from '@civ-clone/core-city/Rules/Captured';
 import { Food } from '@civ-clone/civ2-city/Yields';
@@ -864,6 +865,11 @@ export const getRules = ({
         target.setActive();
 
         engine.emit('unit:bribed', target, briber, previousOwner, cost);
+
+        // Not onto a square an add-on's `CanEnter` rules keep the briber off: bribed, it stays where it is.
+        if (!canEnter(unit, action.to(), action.from(), ruleRegistry)) {
+          return true;
+        }
 
         // A land briber goes on to a ship it bribed at sea only by boarding it, when it has room
         //  (`unit_move.cpp:1507-1513`); otherwise it stays where it is.

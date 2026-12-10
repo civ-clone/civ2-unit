@@ -212,6 +212,7 @@ describe('unit actions', function (): void {
     }
 
     expect(cells).length(51 * 21);
-    expect(count).to.equal(361951);
+    // 362421 since core-unit 0.1.34 and base-unit-action-rules 0.1.7's `CanEnter` rules.
+    expect(count).to.equal(362421);
   });
 });

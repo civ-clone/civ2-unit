@@ -14,9 +14,13 @@ import {
   BuildFarmland,
   BuildFortress,
   BuildIrrigation,
+  BuildRailroad,
+  BuildRoad,
   Pillage,
   TransformTerrain,
 } from '../Actions';
+import DelayedAction from '@civ-clone/core-unit/DelayedAction';
+import { River } from '@civ-clone/civ2-world/TerrainFeatures';
 import {
   CruiseMissile,
   Diplomat,
@@ -80,14 +84,121 @@ describe('terrain work', function (): void {
         );
       };
 
-    // The figures count the turn the order is given on, so the rules answer one fewer.
+    // The figures count the turn the order is given on, which does Engineers' two turns of work, so the rules answer
+    //  the work left after it: two fewer.
     expect(
       [at(0, 0), at(1, 0), at(2, 0)].map((tile) => turns(BuildFortress, tile))
-    ).to.deep.equal([2, 3, 3]);
-    expect(turns(BuildAirbase, at(0, 0))).to.equal(3);
+    ).to.deep.equal([1, 2, 2]);
+    expect(turns(BuildAirbase, at(0, 0))).to.equal(2);
     expect(
       [at(0, 0), at(2, 0)].map((tile) => turns(TransformTerrain, tile))
-    ).to.deep.equal([19, 59]);
+    ).to.deep.equal([18, 58]);
+  });
+
+  it("finishes a job of T in ceil(T / rate) turns, counting the order's, as `unit_do_terrain_work` does (civ-clone/web-renderer#1308)", async (): Promise<void> => {
+    const { game, player, at } = await setUp((x: number): typeof Terrain =>
+        x === 0 ? Grassland : x === 1 ? Hills : Mountains
+      ),
+      // The turns after the order's that `Action` keeps `UnitType` busy on `tile`.
+      busyFor = (
+        Action: typeof DelayedAction,
+        UnitType: typeof Settlers,
+        tile: Tile
+      ): number => {
+        const unit = new UnitType(null, player, tile, game.rules),
+          before = game.turn.value();
+
+        new (Action as any)(
+          tile,
+          tile,
+          unit,
+          game.rules,
+          game.turn,
+          game.pendingEffects
+        ).perform();
+
+        const pending = game.pendingEffects.entries(),
+          endTurn = Number(pending[pending.length - 1].data().endTurn);
+
+        return endTurn - before;
+      };
+
+    // Transforms of 20, 40 and 60 take Engineers 10, 20 and 30 turns: 9, 19 and 29 after the order's.
+    expect(
+      [at(0, 0), at(1, 0), at(2, 0)].map((tile) =>
+        busyFor(TransformTerrain, Engineer, tile)
+      )
+    ).to.deep.equal([9, 19, 29]);
+    // Grassland's irrigation (5, odd) and a road on Hills (4, even): ceil(T / 2) for Engineers, T for Settlers.
+    expect(busyFor(BuildIrrigation, Engineer, at(0, 1))).to.equal(2);
+    expect(busyFor(BuildIrrigation, Settlers, at(0, 2))).to.equal(4);
+    expect(busyFor(BuildRoad, Engineer, at(1, 1))).to.equal(1);
+    expect(busyFor(BuildRoad, Settlers, at(1, 2))).to.equal(3);
+    expect(busyFor(BuildFortress, Engineer, at(2, 1))).to.equal(1);
+  });
+
+  it('takes a road or a railroad 2 more on a river square, for the bridge (`unit_terrain_work_turns` order 5, civ-clone/web-renderer#1309)', async (): Promise<void> => {
+    const { game, player, at } = await setUp(),
+      turns = (
+        Action: typeof BuildRoad,
+        UnitType: typeof Settlers,
+        tile: Tile
+      ): number => {
+        const unit = new UnitType(null, player, tile, game.rules);
+
+        return Math.max(
+          ...game.rules.process(
+            MovementCost,
+            unit,
+            new Action(tile, tile, unit, game.rules)
+          )
+        );
+      },
+      dry = at(1, 1),
+      wet = at(3, 3);
+
+    game.terrainFeatures.register(new River(wet.terrain()));
+
+    // Grassland: a road is 2 and a railroad 4, so the work left after the order's turn is 1 and 3 for Settlers.
+    expect(
+      [BuildRoad, BuildRailroad].map((Action) => turns(Action, Settlers, dry))
+    ).to.deep.equal([1, 3]);
+    expect(
+      [BuildRoad, BuildRailroad].map((Action) => turns(Action, Settlers, wet))
+    ).to.deep.equal([3, 5]);
+    // The bridge's work is done at Engineers' rate too: 4 and 6 take them 2 and 3 turns.
+    expect(
+      [BuildRoad, BuildRailroad].map((Action) => turns(Action, Engineer, wet))
+    ).to.deep.equal([2, 4]);
+    // Not for other jobs.
+    expect(turns(BuildIrrigation, Settlers, wet)).to.equal(
+      turns(BuildIrrigation, Settlers, dry)
+    );
+
+    // And as the work plays: a bridged road keeps Settlers 3 turns after the order's, a bridged railroad Engineers 2.
+    const busyFor = (
+      Action: typeof BuildRoad,
+      UnitType: typeof Settlers
+    ): number => {
+      const unit = new UnitType(null, player, wet, game.rules),
+        before = game.turn.value();
+
+      new (Action as any)(
+        wet,
+        wet,
+        unit,
+        game.rules,
+        game.turn,
+        game.pendingEffects
+      ).perform();
+
+      const pending = game.pendingEffects.entries();
+
+      return Number(pending[pending.length - 1].data().endTurn) - before;
+    };
+
+    expect(busyFor(BuildRoad, Settlers)).to.equal(3);
+    expect(busyFor(BuildRailroad, Engineer)).to.equal(2);
   });
 
   it('has Engineers work at twice the rate of Settlers', async (): Promise<void> => {

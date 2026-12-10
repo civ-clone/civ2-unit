@@ -3,11 +3,13 @@ import { CityRegistry } from '@civ-clone/core-city/CityRegistry';
 import { TerrainFeatureRegistry } from '@civ-clone/core-terrain-feature/TerrainFeatureRegistry';
 import { TileImprovementRegistry } from '@civ-clone/core-tile-improvement/TileImprovementRegistry';
 import { TransportRegistry } from '@civ-clone/core-unit-transport/TransportRegistry';
+import Action from '@civ-clone/core-unit/Action';
 import Description from '@civ-clone/core-rule/Description';
 import MovementCost from '@civ-clone/core-unit/Rules/MovementCost';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
+import Unit from '@civ-clone/core-unit/Unit';
 import UnitAction from '@civ-clone/core-unit/Action';
 /** What a land unit's move onto each terrain costs: civ2-world's `@TERRAIN` movement costs, looked up by class. */
 export declare const terrainCost: (terrain: Terrain) => number | null;
@@ -46,7 +48,8 @@ export declare const describedFlatJobs: [
 ][];
 /**
  * The turns `Job` takes Settlers on `TerrainType` as `civ2TerrainJobTurns` gives them, counting the turn the order is
- *  given on as Civilization II does (base-terrain-properties' `terrainJobTurns`, which the rule applies, is one fewer).
+ *  given on as Civilization II does. The rule charges the work left after the order's turn instead (`workLeft`), with a
+ *  bridge's work on a river square.
  */
 export declare const terrainJobTime: (
   Job: typeof UnitAction,
@@ -63,10 +66,24 @@ export declare const terrainJobWorker: (
 ) => [unit: Function, rate: number];
 /**
  * The turns a job of `turns` (counting the turn the order is given on) takes a unit working at `rate`, counted the same
- *  way, as a game plays it: the rule charges `turns - 1` (`terrainJobTurns`) and `DelayedAction` divides that by the
- *  rate, rounding up, so Engineers' Desert transform (20) takes 11 turns, not 10.
+ *  way, as Civilization II plays it (`unit_do_terrain_work`): the order's turn and each turn after add `rate` to the
+ *  work done, and the job is finished once that reaches `turns`. So Engineers' Desert transform (20) takes 10 turns.
  */
 export declare const workerTurns: (turns: number, rate: number) => number;
+/**
+ * The first `WorkRate` answer for `unit`, as `DelayedAction` reads it, or 1 with none (or one that isn't above 0).
+ */
+export declare const workRateOf: (action: Action, unit: Unit) => number;
+/**
+ * What a job's rule charges: the work left once the order's turn has done the unit's `rate` of it, at a rate of 1.
+ *  `DelayedAction` divides that by the rate, rounding up, for the turns after the order's: `ceil(turns / rate) - 1`.
+ *  `charged` is `terrainJobTurns`' figure, the work left at a rate of 1 (`turns - 1`).
+ */
+export declare const workLeft: (charged: number, rate: number) => number;
+/**
+ * The work a road or a railroad adds on a square with a river, for the bridge (`unit_terrain_work_turns` order 5).
+ */
+export declare const BRIDGE_WORK = 2;
 /**
  * The turns `Job` takes on each of its terrains, as the player counts them (with the turn the order is given on), and
  *  whose turns they are, for their Civilopedia entries (civ-clone/web-renderer#620).

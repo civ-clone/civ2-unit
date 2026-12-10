@@ -76,6 +76,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import Unit from '@civ-clone/core-unit/Unit';
 import UnitAction from '@civ-clone/core-unit/Action';
+import WorkRate from '@civ-clone/core-unit/Rules/WorkRate';
 import { Water } from '@civ-clone/core-terrain/Types';
 import { cosmic } from '@civ-clone/civ2-rules/data/cosmic';
 import { Engineer, Settlers } from '../../Units';
@@ -210,7 +211,8 @@ const terrainOf = (TerrainType: typeof Terrain): Terrain =>
 
 /**
  * The turns `Job` takes Settlers on `TerrainType` as `civ2TerrainJobTurns` gives them, counting the turn the order is
- *  given on as Civilization II does (base-terrain-properties' `terrainJobTurns`, which the rule applies, is one fewer).
+ *  given on as Civilization II does. The rule charges the work left after the order's turn instead (`workLeft`), with a
+ *  bridge's work on a river square.
  */
 export const terrainJobTime = (
   Job: typeof UnitAction,
@@ -250,11 +252,36 @@ export const terrainJobWorker = (
 
 /**
  * The turns a job of `turns` (counting the turn the order is given on) takes a unit working at `rate`, counted the same
- *  way, as a game plays it: the rule charges `turns - 1` (`terrainJobTurns`) and `DelayedAction` divides that by the
- *  rate, rounding up, so Engineers' Desert transform (20) takes 11 turns, not 10.
+ *  way, as Civilization II plays it (`unit_do_terrain_work`): the order's turn and each turn after add `rate` to the
+ *  work done, and the job is finished once that reaches `turns`. So Engineers' Desert transform (20) takes 10 turns.
  */
 export const workerTurns = (turns: number, rate: number): number =>
-  Math.ceil((turns - 1) / rate) + 1;
+  Math.ceil(turns / rate);
+
+/**
+ * The first `WorkRate` answer for `unit`, as `DelayedAction` reads it, or 1 with none (or one that isn't above 0).
+ */
+export const workRateOf = (action: Action, unit: Unit): number => {
+  const rate = action
+    .ruleRegistry()
+    .process(WorkRate, unit)
+    .find((answer: number | undefined): boolean => answer !== undefined);
+
+  return rate !== undefined && rate > 0 && Number.isFinite(rate) ? rate : 1;
+};
+
+/**
+ * What a job's rule charges: the work left once the order's turn has done the unit's `rate` of it, at a rate of 1.
+ *  `DelayedAction` divides that by the rate, rounding up, for the turns after the order's: `ceil(turns / rate) - 1`.
+ *  `charged` is `terrainJobTurns`' figure, the work left at a rate of 1 (`turns - 1`).
+ */
+export const workLeft = (charged: number, rate: number): number =>
+  Math.max(0, charged + 1 - rate);
+
+/**
+ * The work a road or a railroad adds on a square with a river, for the bridge (`unit_terrain_work_turns` order 5).
+ */
+export const BRIDGE_WORK = 2;
 
 /**
  * The turns `Job` takes on each of its terrains, as the player counts them (with the turn the order is given on), and
@@ -316,10 +343,13 @@ export const oceanMovementCostDescription = (): Description =>
  *
  * These 15 rules are copies of base-unit-movement's: a change to those rules there must be copied here. The id check
  *  below catches a rename, but not a new criterion or a changed effect (`tests/descriptions` compares their answers).
+ *  The terrain jobs' effects are Civilization II's own, not copies: they charge the work left after the order's turn
+ *  at the unit's own rate (`workLeft`), and `extraWork` on top (civ-clone/web-renderer#1308, #1309).
  */
 const describeMovementCosts = (
   rules: MovementCost[],
-  jobs: TerrainJob<typeof UnitAction>[]
+  jobs: TerrainJob<typeof UnitAction>[],
+  extraWork: (Job: typeof UnitAction, tile: Tile) => number
 ): MovementCost[] => {
   const id = (name: string): string => `civ2-unit:unit/movement-cost/${name}`,
     // base-unit-movement's rule for a terrain job, saying what it says.
@@ -340,8 +370,14 @@ const describeMovementCosts = (
           new Criterion(
             (unit: Unit): boolean => jobTurns(unit.tile().terrain()) !== null
           ),
-          new Effect(
-            (unit: Unit): number => jobTurns(unit.tile().terrain()) as number
+          // Civilization II's figure, not base-unit-movement's: the work left after the order's turn at the unit's own
+          //  rate (`workLeft`), with any extra work on its square (a bridge).
+          new Effect((unit: Unit, action: Action): number =>
+            workLeft(
+              (jobTurns(unit.tile().terrain()) as number) +
+                extraWork(Job, unit.tile()),
+              workRateOf(action, unit)
+            )
           ),
           description
         ),
@@ -478,7 +514,11 @@ export const getRules = (
           jobs: civ2TerrainJobTurns,
         }
       ),
-      civ2TerrainJobTurns
+      civ2TerrainJobTurns,
+      (Job: typeof UnitAction, tile: Tile): number =>
+        (Job === BuildRoad || Job === BuildRailroad) && hasRiver(tile)
+          ? BRIDGE_WORK
+          : 0
     ),
     // What a road and a railroad give, for the Civilopedia (civ-clone/web-renderer#1272): on these rules, Civ2's own,
     //  which each take in base-unit-movement's road or railroad rule as well as a city's square.

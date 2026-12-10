@@ -106,6 +106,7 @@ import UnitAction from '@civ-clone/core-unit/Action';
 import { instance as pendingEffectRegistryInstance } from '@civ-clone/core-pending-effect/PendingEffectRegistry';
 import { setUp } from './lib/game';
 import workRate, { ENGINEER_WORK_RATE } from '../Rules/Unit/workRate';
+import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
 import { Ocean } from '@civ-clone/civ2-world/Terrains';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import { terrainJobTurns } from '@civ-clone/base-terrain-properties/lib/jobTurns';
@@ -639,7 +640,10 @@ describe('descriptions', (): void => {
           ...describedTerrainJobs.map(([Job]) => Job),
           ...describedFlatJobs.map(([Job]) => Job),
         ],
-        units = [Warrior, Trireme, Fighter, Settlers, Engineer];
+        units = [Warrior, Trireme, Fighter, Settlers, Engineer],
+        rates = new RuleRegistry();
+
+      rates.register(...workRate());
 
       rebuilt.forEach((rule) => {
         const original = baseById.get(rule.id())!;
@@ -658,6 +662,7 @@ describe('descriptions', (): void => {
                 }),
                 action = Object.assign(Object.create(ActionType.prototype), {
                   to: () => tile,
+                  ruleRegistry: () => rates,
                 }),
                 label = `${rule.id()} ${UnitType.name} ${ActionType.name} ${
                   TerrainType.name
@@ -667,8 +672,14 @@ describe('descriptions', (): void => {
               expect(rule.validate(unit, action), label).to.equal(valid);
 
               if (valid) {
+                // A terrain job charges the work left after the order's turn at the unit's own rate, which for
+                //  Engineers is one more turn's work than base-unit-movement's figure (civ-clone/web-renderer#1308).
+                const isJob = ActionType !== Move,
+                  extra =
+                    isJob && UnitType === Engineer ? ENGINEER_WORK_RATE - 1 : 0;
+
                 expect(rule.process(unit, action), label).to.equal(
-                  original.process(unit, action)
+                  Math.max(0, original.process(unit, action) - extra)
                 );
               }
             })
@@ -718,7 +729,10 @@ describe('descriptions', (): void => {
     });
 
     it("says the turns of Settlers' work each job takes on each terrain, on the job's rule, as it charges them", (): void => {
-      const rules = movementCost();
+      const rules = movementCost(),
+        rates = new RuleRegistry();
+
+      rates.register(...workRate());
 
       describedTerrainJobs.forEach(([Job, Improvement, terrains]) => {
         const rule = rules.find(
@@ -734,8 +748,16 @@ describe('descriptions', (): void => {
 
         lines.forEach((line) => {
           const { terrain, tile } = onTerrain(line.subject as typeof Terrain),
-            unit = { tile: () => tile },
-            job = Object.create(Job.prototype);
+            // The worker the line names, at its own rate (Engineers for a transform).
+            unit = Object.assign(
+              Object.create(
+                (Job === TransformTerrain ? Engineer : Settlers).prototype
+              ),
+              { tile: () => tile }
+            ),
+            job = Object.assign(Object.create(Job.prototype), {
+              ruleRegistry: () => rates,
+            });
 
           expect(Object.keys(line)).to.eql([
             'type',
@@ -755,14 +777,17 @@ describe('descriptions', (): void => {
           expect(line.unit).to.equal(
             Job === TransformTerrain ? Engineer : Settlers
           );
-          // The rule, like `terrainJobTurns`, doesn't count the turn the order is given on, and `DelayedAction` divides
-          //  what it charges by the worker's rate, rounding up; the description counts the order's turn.
+          // The rule charges the worker's work left after the order's turn (Settlers': `terrainJobTurns`' figure), and
+          //  `DelayedAction` takes ceil of that over the rate more turns; the description counts the order's turn too
+          //  (civ-clone/web-renderer#1308).
           expect(
-            Math.ceil(charged / rate) + 1,
+            Math.ceil(rule.process(unit, job) / rate) + 1,
             `${Job.name} ${terrain.constructor.name}`
           ).to.equal(line.value);
           expect(rule.validate(unit, job)).to.true;
-          expect(rule.process(unit, job)).to.equal(charged);
+          expect(rule.process(unit, job)).to.equal(
+            Math.max(0, charged + 1 - rate)
+          );
         });
       });
 

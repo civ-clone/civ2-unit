@@ -849,7 +849,7 @@ describe('escape odds, prices and a planted device, through the rules', function
     bribe.perform();
 
     expect(lone.player()).to.equal(briber.player);
-    expect(briber.unit.tile()).to.equal(from);
+    expect(briber.unit.tile() === from, 'the briber moved').to.be.true;
   });
 
   it('plants a nuclear device: three caught checks and one for a Palace, then discovery at ½ (`unit_spy.cpp:680-712`)', async (): Promise<void> => {

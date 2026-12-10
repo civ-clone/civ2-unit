@@ -19,6 +19,9 @@ import {
   theftOrder,
 } from '../lib/espionage';
 import { addCity, addPlayer, setUp } from './lib/game';
+import CanEnter from '@civ-clone/core-unit/Rules/CanEnter';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
 import AdvanceStolen from '@civ-clone/base-unit-action-steal-technology/AdvanceStolen';
 import Alphabet from '@civ-clone/base-science-advance-alphabet/Alphabet';
@@ -809,6 +812,44 @@ describe('escape odds, prices and a planted device, through the rules', function
     briberGold.set(bribe.cost() * 2);
     bribe.perform();
     expect(lone.player()).to.equal(briber.player);
+  });
+
+  it("bribes a unit on a square an add-on's `CanEnter` rules keep the briber off, and stays where it is", async (): Promise<void> => {
+    const briber = await agent(Diplomat, 'computer'),
+      lone = new Warrior(
+        null,
+        briber.enemy,
+        briber.at(2, 2),
+        briber.game.rules
+      ),
+      from = briber.unit.tile();
+
+    briber.game.playerResearch.getByPlayer(briber.player).addAdvance(Writing);
+    briber.game.rules.register(
+      new CanEnter(
+        new Criterion(
+          (unit: Unit, to: Tile): boolean => to === briber.at(2, 2)
+        ),
+        new Effect((): boolean => false)
+      )
+    );
+
+    const bribe = find(
+      briber.unit,
+      briber.at(2, 2),
+      'BribeUnit'
+    ) as unknown as {
+      cost(): number;
+      perform(): void;
+    };
+
+    briber.game.playerTreasuries
+      .getByPlayerAndType(briber.player, Gold)
+      .set(bribe.cost() * 2);
+    bribe.perform();
+
+    expect(lone.player()).to.equal(briber.player);
+    expect(briber.unit.tile()).to.equal(from);
   });
 
   it('plants a nuclear device: three caught checks and one for a Palace, then discovery at ½ (`unit_spy.cpp:680-712`)', async (): Promise<void> => {

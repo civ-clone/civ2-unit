@@ -52,6 +52,7 @@ const terrainConversions_1 = require("../../lib/terrainConversions");
 const Veteran_1 = require("@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran");
 const Types_1 = require("@civ-clone/core-terrain/Types");
 const move_1 = require("@civ-clone/base-unit-action-rules/lib/criteria/move");
+const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
 const traits_1 = require("@civ-clone/core-unit/traits");
 const joinableCity_1 = require("@civ-clone/base-unit-action-join-city/joinableCity");
 const landing_1 = require("@civ-clone/base-unit-action-rules/lib/criteria/landing");
@@ -236,6 +237,7 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
     //  (`unit_move_dir_enemy_city`).
     captureCityCriteria = (0, attack_1.captureCityCriteria)({
         cityRegistry,
+        ruleRegistry,
         unitRegistry,
     }).map((criterion) => criterion === domain_2.isLandUnit
         ? new Or_1.default(domain_2.isLandUnit, new Criterion_1.default((unit) => {
@@ -266,7 +268,7 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
     //  square. Any unit on land exerts one, whatever it is and whether or not its player is at peace, but an ally's
     //  (`tile_zoc_unit_adjacent` skips `TREATY_ALLIANCE`). A city's square, anyone's, is in no zone; nor is a move onto a square
     //  that holds units, or off a ship.
-    moveCriteria = (0, move_1.default)({ cityRegistry, unitRegistry }, (0, zoneOfControl_1.default)(unitRegistry, {
+    moveCriteria = (0, move_1.default)({ cityRegistry, ruleRegistry, unitRegistry }, (0, zoneOfControl_1.default)(unitRegistry, {
         exemptMovers: [
             (unit) => !(0, traits_1.isA)(unit, Land_1.default),
             (unit) => unit.hasTrait(IgnoresZoneOfControl_1.default),
@@ -303,6 +305,7 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
     }), 
     // The owner of the city on `to`.
     cityOwner = (to) => { var _a, _b; return (_b = (_a = cityRegistry.getByTile(to)) === null || _a === void 0 ? void 0 : _a.player()) !== null && _b !== void 0 ? _b : null; }, { fortifyCriteria, sleepCriteria, activateCriteria, disbandCriteria, noOrdersCriteria, foundCityCriteria, joinCityCriteria, setHomeCityCriteria, exploreCriteria, automateCriteria, } = (0, orders_1.default)({ cityRegistry, ruleRegistry, unitImprovementRegistry }), { embarkCriteria, disembarkCriteria, unloadCriteria } = (0, transport_1.default)({
+        ruleRegistry,
         transportRegistry,
         unitRegistry,
     }), hasRiver = (tile) => terrainFeatureRegistry
@@ -351,6 +354,8 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
                 new Criterion_1.default((unit, to) => unitRegistry
                     .getByTile(to)
                     .every((tileUnit) => tileUnit.player() === unit.player())),
+                // An add-on's `CanEnter` rules can keep it off the square, as they do a move.
+                (0, CanEnter_1.canEnterCriterion)(ruleRegistry),
             ],
             effect: (unit, to, from = unit.tile()) => new Actions_1.LandAircraft(from, to, unit, landsInCity(unit, to) ? null : landingTransport(unit, to), ruleRegistry),
         },
@@ -506,6 +511,8 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
                     type: 'paradrop_from',
                     subject: TileImprovements_1.Airbase,
                 }),
+                // Not onto a square an add-on's `CanEnter` rules keep the unit off.
+                (0, CanEnter_1.canEnterCriterion)(ruleRegistry),
             ],
             effect: (unit, to, from = unit.tile()) => new Actions_1.Paradrop(from, to, unit, ruleRegistry, cityRegistry, unitImprovementRegistry),
         },
@@ -526,6 +533,8 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
                     subject: Airport_1.default,
                     unit: Land_1.default,
                 }),
+                // Not into a city on a square an add-on's `CanEnter` rules keep the unit off.
+                (0, CanEnter_1.canEnterCriterion)(ruleRegistry),
             ],
             effect: (unit, to, from = unit.tile()) => new Actions_1.Airlift(from, to, unit, ruleRegistry, cityRegistry, pendingEffectRegistry, turn),
         },

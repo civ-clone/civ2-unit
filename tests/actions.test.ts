@@ -174,6 +174,31 @@ describe('terrain work', function (): void {
     expect(turns(BuildIrrigation, Settlers, wet)).to.equal(
       turns(BuildIrrigation, Settlers, dry)
     );
+
+    // And as the work plays: a bridged road keeps Settlers 3 turns after the order's, a bridged railroad Engineers 2.
+    const busyFor = (
+      Action: typeof BuildRoad,
+      UnitType: typeof Settlers
+    ): number => {
+      const unit = new UnitType(null, player, wet, game.rules),
+        before = game.turn.value();
+
+      new (Action as any)(
+        wet,
+        wet,
+        unit,
+        game.rules,
+        game.turn,
+        game.pendingEffects
+      ).perform();
+
+      const pending = game.pendingEffects.entries();
+
+      return Number(pending[pending.length - 1].data().endTurn) - before;
+    };
+
+    expect(busyFor(BuildRoad, Settlers)).to.equal(3);
+    expect(busyFor(BuildRailroad, Engineer)).to.equal(2);
   });
 
   it('has Engineers work at twice the rate of Settlers', async (): Promise<void> => {

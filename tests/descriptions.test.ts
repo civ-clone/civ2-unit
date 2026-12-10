@@ -729,7 +729,10 @@ describe('descriptions', (): void => {
     });
 
     it("says the turns of Settlers' work each job takes on each terrain, on the job's rule, as it charges them", (): void => {
-      const rules = movementCost();
+      const rules = movementCost(),
+        rates = new RuleRegistry();
+
+      rates.register(...workRate());
 
       describedTerrainJobs.forEach(([Job, Improvement, terrains]) => {
         const rule = rules.find(
@@ -745,9 +748,15 @@ describe('descriptions', (): void => {
 
         lines.forEach((line) => {
           const { terrain, tile } = onTerrain(line.subject as typeof Terrain),
-            unit = { tile: () => tile },
+            // The worker the line names, at its own rate (Engineers for a transform).
+            unit = Object.assign(
+              Object.create(
+                (Job === TransformTerrain ? Engineer : Settlers).prototype
+              ),
+              { tile: () => tile }
+            ),
             job = Object.assign(Object.create(Job.prototype), {
-              ruleRegistry: () => new RuleRegistry(),
+              ruleRegistry: () => rates,
             });
 
           expect(Object.keys(line)).to.eql([
@@ -768,14 +777,17 @@ describe('descriptions', (): void => {
           expect(line.unit).to.equal(
             Job === TransformTerrain ? Engineer : Settlers
           );
-          // The rule, like `terrainJobTurns`, charges Settlers' work left after the order's turn; the description counts
-          //  the order's turn, which does the worker's rate of the job (civ-clone/web-renderer#1308).
+          // The rule charges the worker's work left after the order's turn (Settlers': `terrainJobTurns`' figure), and
+          //  `DelayedAction` takes ceil of that over the rate more turns; the description counts the order's turn too
+          //  (civ-clone/web-renderer#1308).
           expect(
-            Math.ceil((charged + 1) / rate),
+            Math.ceil(rule.process(unit, job) / rate) + 1,
             `${Job.name} ${terrain.constructor.name}`
           ).to.equal(line.value);
           expect(rule.validate(unit, job)).to.true;
-          expect(rule.process(unit, job)).to.equal(charged);
+          expect(rule.process(unit, job)).to.equal(
+            Math.max(0, charged + 1 - rate)
+          );
         });
       });
 

@@ -111,7 +111,8 @@ exports.describedFlatJobs = [
 const terrainOf = (TerrainType) => Object.create(TerrainType.prototype);
 /**
  * The turns `Job` takes Settlers on `TerrainType` as `civ2TerrainJobTurns` gives them, counting the turn the order is
- *  given on as Civilization II does (base-terrain-properties' `terrainJobTurns`, which the rule applies, is one fewer).
+ *  given on as Civilization II does. The rule charges the work left after the order's turn instead (`workLeft`), with a
+ *  bridge's work on a river square.
  */
 const terrainJobTime = (Job, TerrainType) => {
     const row = exports.civ2TerrainJobTurns.find(([JobType]) => JobType === Job);

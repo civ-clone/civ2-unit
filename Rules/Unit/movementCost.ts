@@ -211,7 +211,8 @@ const terrainOf = (TerrainType: typeof Terrain): Terrain =>
 
 /**
  * The turns `Job` takes Settlers on `TerrainType` as `civ2TerrainJobTurns` gives them, counting the turn the order is
- *  given on as Civilization II does (base-terrain-properties' `terrainJobTurns`, which the rule applies, is one fewer).
+ *  given on as Civilization II does. The rule charges the work left after the order's turn instead (`workLeft`), with a
+ *  bridge's work on a river square.
  */
 export const terrainJobTime = (
   Job: typeof UnitAction,

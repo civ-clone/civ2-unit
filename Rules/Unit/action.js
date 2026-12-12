@@ -177,14 +177,11 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
     }), 
     // What a blocked attack costs: a move, spent before the Senate is asked (`unit_combat.cpp:1521-1523`).
     attackCost = () => 1, 
-    // The owner of the city nearest a pillaged square (the pillage command's `city_find_nearest`), or, for any other
-    //  square, the treaty partner whose land it is.
-    pillagedOrPartner = (unit, to) => {
-        var _a, _b;
-        return to === unit.tile()
-            ? (_b = (_a = (0, nearestCity_1.default)(cityRegistry, to)) === null || _a === void 0 ? void 0 : _a.player()) !== null && _b !== void 0 ? _b : null
-            : partnerOf(unit, to);
-    }, 
+    // The owner of the city nearest a pillaged square (the pillage command's `city_find_nearest`), or whoever holds it
+    //  in a game with borders (`pillagedOwner`), or, for any other square, the treaty partner whose land it is.
+    pillagedOrPartner = (unit, to) => to === unit.tile()
+        ? (0, nearestCity_1.pillagedOwner)(cityRegistry, to)
+        : partnerOf(unit, to), 
     // The other players with units on `to`.
     ownersOn = (unit, to) => Array.from(new Set(unitRegistry
         .getByTile(to)
@@ -547,7 +544,7 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
                 notAlliesLand,
             ],
             effect: (unit, to, from = unit.tile()) => new Actions_1.Pillage(from, to, unit, ruleRegistry, tileImprovementRegistry, turn),
-        }, undefined, (unit, to, from) => new Actions_1.SneakPillage(from, to, unit, (0, nearestCity_1.default)(cityRegistry, to).player(), ruleRegistry, tileImprovementRegistry, turn)),
+        }, undefined, (unit, to, from) => new Actions_1.SneakPillage(from, to, unit, (0, nearestCity_1.pillagedOwner)(cityRegistry, to), ruleRegistry, tileImprovementRegistry, turn)),
         breaksTreaty({
             name: 'sneak-pillage',
             criteria: [...pillageCriteria, pillagingPartnersLand],

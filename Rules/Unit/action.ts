@@ -191,7 +191,7 @@ import Detonates from '@civ-clone/base-unit-trait-detonates/Detonates';
 import isHuman from '@civ-clone/civ2-difficulty/isHuman';
 import { treatyLevel } from '@civ-clone/base-diplomacy/lib/treatyLevel';
 import { recordTargets } from './forcedWar';
-import nearestCity from '../../lib/nearestCity';
+import { pillagedOwner } from '../../lib/nearestCity';
 import Player from '@civ-clone/core-player/Player';
 import { River } from '@civ-clone/civ2-world/TerrainFeatures';
 import RoutePlanner from '@civ-clone/base-unit-action-rules/lib/RoutePlanner';
@@ -450,11 +450,11 @@ export const getRules = ({
     }),
     // What a blocked attack costs: a move, spent before the Senate is asked (`unit_combat.cpp:1521-1523`).
     attackCost = (): number => 1,
-    // The owner of the city nearest a pillaged square (the pillage command's `city_find_nearest`), or, for any other
-    //  square, the treaty partner whose land it is.
+    // The owner of the city nearest a pillaged square (the pillage command's `city_find_nearest`), or whoever holds it
+    //  in a game with borders (`pillagedOwner`), or, for any other square, the treaty partner whose land it is.
     pillagedOrPartner = (unit: Unit, to: Tile): Player | null =>
       to === unit.tile()
-        ? nearestCity(cityRegistry, to)?.player() ?? null
+        ? pillagedOwner(cityRegistry, to)
         : partnerOf(unit, to),
     // The other players with units on `to`.
     ownersOn = (unit: Unit, to: Tile): Player[] =>
@@ -1143,7 +1143,7 @@ export const getRules = ({
             from,
             to,
             unit,
-            nearestCity(cityRegistry, to)!.player(),
+            pillagedOwner(cityRegistry, to)!,
             ruleRegistry,
             tileImprovementRegistry,
             turn

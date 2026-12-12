@@ -1,6 +1,8 @@
 import City from '@civ-clone/core-city/City';
 import CityRegistry from '@civ-clone/core-city/CityRegistry';
+import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
+import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import distance from './distance';
 
 /**
@@ -23,5 +25,15 @@ export const nearestCity = (
     },
     [null, Infinity] as [City | null, number]
   )[0];
+
+/**
+ * Whose a pillaged square is: in a game with borders (core-territory, the Culture add-on), whoever holds it, and
+ *  otherwise, or where nobody holds it, the owner of the city nearest it (`nearestCity`). `null` with no cities.
+ */
+export const pillagedOwner = (
+  cityRegistry: CityRegistry,
+  tile: Tile
+): Player | null =>
+  holderOf(tile) ?? nearestCity(cityRegistry, tile)?.player() ?? null;
 
 export default nearestCity;

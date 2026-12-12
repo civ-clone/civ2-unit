@@ -123,11 +123,10 @@ const getRules = ({ cityRegistry = CityRegistry_1.instance, clientRegistry = Cli
         new Moved_1.default(exports.BREAK_TREATY_RULE, new Criterion_1.default((unit, action) => exports.forcingWar.some((ActionType) => action instanceof ActionType) ||
             action instanceof Actions_1.Pillage ||
             enemyOf(action) !== null), new Effect_1.default((unit, action) => {
-            var _a, _b;
             const player = unit.player();
             if (!exports.forcingWar.some((ActionType) => action instanceof ActionType)) {
                 if (action instanceof Actions_1.Pillage) {
-                    const owner = (_b = (_a = (0, nearestCity_1.default)(cityRegistry, action.to())) === null || _a === void 0 ? void 0 : _a.player()) !== null && _b !== void 0 ? _b : null;
+                    const owner = (0, nearestCity_1.pillagedOwner)(cityRegistry, action.to());
                     if (owner !== null &&
                         owner !== player &&
                         (0, isHuman_1.default)(player, clientRegistry) &&

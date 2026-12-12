@@ -1,5 +1,5 @@
 import { Attack, CaptureCity, NuclearAttack, Pillage } from '../../Actions';
-import nearestCity from '../../lib/nearestCity';
+import { pillagedOwner } from '../../lib/nearestCity';
 import InciteRevolt from '@civ-clone/base-unit-action-incite-revolt/InciteRevolt';
 import IndustrialSabotage from '@civ-clone/base-unit-action-industrial-sabotage/IndustrialSabotage';
 import PoisonWater from '@civ-clone/base-unit-action-poison-water/PoisonWater';
@@ -221,8 +221,7 @@ export const getRules = ({
           )
         ) {
           if (action instanceof Pillage) {
-            const owner =
-              nearestCity(cityRegistry, action.to())?.player() ?? null;
+            const owner = pillagedOwner(cityRegistry, action.to());
 
             if (
               owner !== null &&

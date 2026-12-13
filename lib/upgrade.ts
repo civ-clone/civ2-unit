@@ -24,7 +24,10 @@ import Advance from '@civ-clone/core-science/Advance';
 import Player from '@civ-clone/core-player/Player';
 import { RoleType } from '@civ-clone/base-unit-role/UnitRole';
 import Unit from '@civ-clone/core-unit/Unit';
+import { UPGRADE_TARGET_RULE } from '../RuleIds';
+import UpgradeTarget from '@civ-clone/base-unit-upgrade/lib/Rules/UpgradeTarget';
 import { UpgradeUnitsOptions } from '@civ-clone/base-unit-upgrade/lib/upgradeUnits';
+import { tableTargets } from '@civ-clone/base-unit-upgrade/lib/upgradeTargets';
 import { roleTypes } from '../Rules/Unit/roles';
 
 // What Leonardo's Workshop upgrades, from the unit table, as OpenCiv2 `civ_leonardo_upgrade` (`src/auto/civ.cpp`,
@@ -109,5 +112,15 @@ export const upgradeOptions = ({
     unitRegistry,
   };
 };
+
+/**
+ * The `UpgradeTarget` rule (`UPGRADE_TARGET_RULE`): what a unit upgrades to, from the same table and options as
+ *  Leonardo's Workshop, so anything else that upgrades a unit, or says what it upgrades to, agrees with it.
+ */
+export const upgradeTargetRules = (
+  registries: UpgradeRegistries = {}
+): UpgradeTarget[] => [
+  tableTargets(UPGRADE_TARGET_RULE, upgradeOptions(registries)),
+];
 
 export default upgradeOptions;

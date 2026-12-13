@@ -58,6 +58,7 @@ const strength_1 = require("./Rules/Unit/strength");
 const traits_1 = require("./Rules/Unit/traits");
 const yield_1 = require("./Rules/Unit/yield");
 const unitTable_1 = require("./lib/unitTable");
+const upgrade_1 = require("./lib/upgrade");
 /**
  * A land unit short of the moves a step costs (`unit_move_dir`): one that hasn't moved this turn always gets there; one
  *  that has gets there with a chance of its remaining moves over the cost. Only land units roll; any other gets there. Route planning can count on the first, so a
@@ -83,6 +84,13 @@ exports.DESTROY_STACK_RULE = 'civ2-unit:unit/defeated/destroy-stack';
 const register = (game) => {
     // What each unit type can do and what it's for, first, so that no rule below is asked about a unit before then.
     game.rules.register(...(0, traits_1.default)(), ...(0, roles_1.default)());
+    // What a unit upgrades to, from the table Leonardo's Workshop reads (civ2-wonder), for anything else that asks.
+    game.rules.register(...(0, upgrade_1.upgradeTargetRules)({
+        playerResearchRegistry: game.playerResearch,
+        ruleRegistry: game.rules,
+        transportRegistry: game.transports,
+        unitRegistry: game.units,
+    }));
     const lifecycle = (0, lifecycleRules_1.default)('civ2-unit', {
         cityRegistry: game.cities,
         engine: game.engine,

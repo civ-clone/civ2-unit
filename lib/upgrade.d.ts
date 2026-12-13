@@ -4,6 +4,7 @@ import { TransportRegistry } from '@civ-clone/core-unit-transport/TransportRegis
 import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
 import { UpgradeTable } from '@civ-clone/base-unit-upgrade/lib/upgradeTarget';
 import Unit from '@civ-clone/core-unit/Unit';
+import UpgradeTarget from '@civ-clone/base-unit-upgrade/lib/Rules/UpgradeTarget';
 import { UpgradeUnitsOptions } from '@civ-clone/base-unit-upgrade/lib/upgradeUnits';
 /** `UNIT_MUSKETEERS`: defensive units with a lower defence than this row's skip ahead once Gunpowder is known. */
 export declare const MUSKETEERS = 7;
@@ -31,4 +32,11 @@ export declare const upgradeOptions: ({
   transportRegistry,
   unitRegistry,
 }?: UpgradeRegistries) => UpgradeUnitsOptions;
+/**
+ * The `UpgradeTarget` rule (`UPGRADE_TARGET_RULE`): what a unit upgrades to, from the same table and options as
+ *  Leonardo's Workshop, so anything else that upgrades a unit, or says what it upgrades to, agrees with it.
+ */
+export declare const upgradeTargetRules: (
+  registries?: UpgradeRegistries
+) => UpgradeTarget[];
 export default upgradeOptions;

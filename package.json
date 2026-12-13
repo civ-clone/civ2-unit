@@ -238,7 +238,7 @@
     "@civ-clone/base-unit-type-land": "^0.1.0",
     "@civ-clone/base-unit-type-naval": "^0.1.0",
     "@civ-clone/base-unit-type-naval-transport": "^0.1.3",
-    "@civ-clone/base-unit-upgrade": "^0.1.0",
+    "@civ-clone/base-unit-upgrade": "^0.2.0",
     "@civ-clone/base-unit-veteran-promotion": "^0.1.0",
     "@civ-clone/base-unit-warrior": "^0.1.0",
     "@civ-clone/base-unit-yield": "^0.1.0",

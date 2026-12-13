@@ -80,6 +80,7 @@ import strength from './Rules/Unit/strength';
 import traits from './Rules/Unit/traits';
 import unitYield from './Rules/Unit/yield';
 import { unitTypes } from './lib/unitTable';
+import { upgradeTargetRules } from './lib/upgrade';
 
 /**
  * A land unit short of the moves a step costs (`unit_move_dir`): one that hasn't moved this turn always gets there; one
@@ -116,6 +117,16 @@ export const DESTROY_STACK_RULE = 'civ2-unit:unit/defeated/destroy-stack';
 export const register = (game: Game): void => {
   // What each unit type can do and what it's for, first, so that no rule below is asked about a unit before then.
   game.rules.register(...traits(), ...roles());
+
+  // What a unit upgrades to, from the table Leonardo's Workshop reads (civ2-wonder), for anything else that asks.
+  game.rules.register(
+    ...upgradeTargetRules({
+      playerResearchRegistry: game.playerResearch,
+      ruleRegistry: game.rules,
+      transportRegistry: game.transports,
+      unitRegistry: game.units,
+    })
+  );
 
   const lifecycle = lifecycleRules(
     'civ2-unit',

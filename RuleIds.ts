@@ -10,3 +10,9 @@ export const FIRST_BUILD_DEFENDER_RULE = firstBuildDefenderRuleId('civ2-unit');
 
 /** A person's city that finishes a unit builds another, as in the original (civ-clone/web-renderer#1828). */
 export const REPEAT_UNIT_RULE = repeatUnitRuleId('civ2-unit');
+
+/**
+ * What a unit upgrades to: Leonardo's Workshop's table (`lib/upgrade`), as base-unit-upgrade's `UpgradeTarget` rule, for
+ *  whatever else asks (a paid upgrade, the Civilopedia).
+ */
+export const UPGRADE_TARGET_RULE = 'civ2-unit:unit/upgrade-target';

@@ -518,15 +518,10 @@ export const getRules = ({
                 } as unknown as CityRegistry)
               : cityRegistry,
           // Promoted, and its player told which city it reached (civ-clone/web-renderer#1079).
-          escaped: (escaped: Unit): void => {
+          escaped: (escaped: Unit, reached: City | null): void => {
             makeVeteran(escaped);
 
-            engine.emit(
-              'unit:escaped',
-              escaped,
-              city,
-              cityRegistry.getByTile(escaped.tile())
-            );
+            engine.emit('unit:escaped', escaped, city, reached);
           },
           missionCost: 1,
           odds: (agent: Unit, oddsMode: EscapeMode): number =>

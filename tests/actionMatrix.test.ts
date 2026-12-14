@@ -111,9 +111,9 @@ describe('unit actions', function (): void {
     ).to.deep.equal(actionRuleIds);
   });
 
-  it('asks all 51 unit types in 23 scenarios', (): void => {
+  it('asks all 51 unit types in 25 scenarios', (): void => {
     expect(unitTypes).length(51);
-    expect(scenarios).length(23);
+    expect(scenarios).length(25);
   });
 
   // The offered-actions matrix: the action classes `unit.actions(to, from)` returns, in order, for each unit type and
@@ -214,13 +214,14 @@ describe('unit actions', function (): void {
       Criterion.prototype.validate = validate;
     }
 
-    expect(cells).length(51 * 21);
+    expect(cells).length(51 * 23);
     // 362421 since core-unit 0.1.34 and base-unit-action-rules 0.1.7's `CanEnter` rules. 362428 since civ2-unit's own
     //  entering rows (land-aircraft, paradrop, airlift) ask them too, last, in the cells where their earlier criteria
     //  hold. 362444 since found-city asks the `CanFoundCity` rules last (base-unit-action-rules 0.1.8,
     //  civ-clone/web-renderer#1973), in the cells where its earlier criteria hold. 253660 since core-unit 0.1.36 asks a
-    //  unit's yield rules only for its own type (civ-clone/web-renderer#1123).
-    expect(count).to.equal(253660);
+    //  unit's yield rules only for its own type (civ-clone/web-renderer#1123). 276575 with the two scenarios at sea beside
+    //  a foreign city and a foreign unit, and disembark's guards against them (civ-clone/web-renderer#1237).
+    expect(count).to.equal(276575);
   });
 });
 

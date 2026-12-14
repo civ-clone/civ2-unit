@@ -1401,7 +1401,25 @@ export const getRules = ({
 
       {
         name: 'disembark',
-        criteria: [...disembarkCriteria],
+        // Not onto another player's units, nor into another player's city, as a move may not (`domainMoveCriteria`):
+        //  otherwise a unit could land a stack in a rival's city, or beside its units, without a fight
+        //  (civ-clone/web-renderer#1237). Taking an empty city is `capture-city`'s, and an amphibious attack is
+        //  `attack`'s.
+        criteria: [
+          ...disembarkCriteria,
+          new Criterion((unit: Unit, to: Tile): boolean =>
+            unitRegistry
+              .getByTile(to)
+              .every(
+                (tileUnit: Unit): boolean => tileUnit.player() === unit.player()
+              )
+          ),
+          new Criterion((unit: Unit, to: Tile): boolean => {
+            const city = cityRegistry.getByTile(to);
+
+            return city === null || city.player() === unit.player();
+          }),
+        ],
         effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
           new Disembark(
             from,

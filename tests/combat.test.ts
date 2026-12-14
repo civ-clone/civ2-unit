@@ -162,6 +162,7 @@ describe('combat: the defender (`unit_stack_best_defender`)', function (): void 
       cityRegistry: setting.game.cities,
       playerResearchRegistry: setting.game.playerResearch,
       requirementRegistry: setting.game.requirements,
+      ruleRegistry: setting.game.rules,
       terrainFeatureRegistry: setting.game.terrainFeatures,
       tileImprovementRegistry: setting.game.tileImprovements,
       unitImprovementRegistry: setting.game.unitImprovements,
@@ -246,6 +247,7 @@ describe('combat: the defender (`unit_stack_best_defender`)', function (): void 
       defenderScore({
         cityImprovementRegistry: game.cityImprovements,
         cityRegistry: game.cities,
+        ruleRegistry: game.rules,
         unitRegistry: game.units,
         tileImprovementRegistry: game.tileImprovements,
         unitImprovementRegistry: game.unitImprovements,

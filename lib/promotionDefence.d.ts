@@ -1,6 +1,7 @@
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import { UnitImprovementRegistry } from '@civ-clone/core-unit-improvement/UnitImprovementRegistry';
 import { EffectDescription } from '@civ-clone/core-rule/Description';
+import Promotion from '@civ-clone/core-unit-promotion/Promotion';
 import Rule from '@civ-clone/core-rule/Rule';
 import Unit from '@civ-clone/core-unit/Unit';
 export interface PromotionDefenceDependencies {
@@ -17,15 +18,25 @@ export declare class DefenderPromotionShare extends Rule<
   [attacker: Unit, candidate: Unit],
   number | undefined
 > {}
+type PromotionDefenceDescription = EffectDescription & {
+  subject: typeof Promotion;
+  value: number;
+};
+/**
+ * A rule's descriptions of `type` that add a share of a unit's base defence for a promotion (`yield` `Defence`, `of`
+ *  `base`, a number `value`, a `Promotion` `subject`), whoever has it.
+ */
+export declare const promotionDefenceDescriptionsOf: (
+  rule: Rule,
+  type: string
+) => PromotionDefenceDescription[];
 /** A rule's descriptions of `type` that add a share of `unit`'s base defence for a promotion it has. */
 export declare const promotionDefenceDescriptions: (
   rule: Rule,
   type: string,
   unit: Unit,
   unitImprovementRegistry: UnitImprovementRegistry
-) => (EffectDescription & {
-  value: number;
-})[];
+) => PromotionDefenceDescription[];
 /**
  * The share of `candidate`'s defence its promotions always add: each enabled unit `Yield` rule described as a
  *  promotion's yield (`promotion_yield`, core-unit-promotion's `promotionYield`, as `Veteran`'s is) on `Defence`, for a
@@ -41,7 +52,9 @@ export declare const unconditionalPromotionDefence: ({
 ) => number;
 /**
  * The share of `candidate`'s defence its promotions add to its score against `attacker`: 0 for a unit with no
- *  promotion, otherwise the first `DefenderPromotionShare` answer, or `unconditionalPromotionDefence`'s.
+ *  promotion, otherwise the first `DefenderPromotionShare` answer, or `unconditionalPromotionDefence`'s. Pass the
+ *  game's `ruleRegistry`: the promotions' effects are read from its rules, so the shared registry finds none in a game
+ *  of its own.
  */
 export declare const promotionDefence: (
   dependencies?: PromotionDefenceDependencies

@@ -33,27 +33,66 @@ export class DefenderPromotionShare extends Rule<
   number | undefined
 > {}
 
+type PromotionDefenceDescription = EffectDescription & {
+  subject: typeof Promotion;
+  value: number;
+};
+
+// Each rule's promotion defence descriptions, by type: a rule's descriptions are fixed when it is made, so they are
+//  read once, not on every score.
+const described = new WeakMap<
+  Rule,
+  Map<string, PromotionDefenceDescription[]>
+>();
+
+/**
+ * A rule's descriptions of `type` that add a share of a unit's base defence for a promotion (`yield` `Defence`, `of`
+ *  `base`, a number `value`, a `Promotion` `subject`), whoever has it.
+ */
+export const promotionDefenceDescriptionsOf = (
+  rule: Rule,
+  type: string
+): PromotionDefenceDescription[] => {
+  let byType = described.get(rule);
+
+  if (byType === undefined) {
+    byType = new Map();
+    described.set(rule, byType);
+  }
+
+  let descriptions = byType.get(type);
+
+  if (descriptions === undefined) {
+    descriptions = rule
+      .descriptions()
+      .filter(
+        (
+          description: EffectDescription
+        ): description is PromotionDefenceDescription =>
+          description.type === type &&
+          description.yield === Defence &&
+          description.of === 'base' &&
+          typeof description.value === 'number' &&
+          typeof description.subject === 'function' &&
+          (description.subject === Promotion ||
+            description.subject.prototype instanceof Promotion)
+      );
+    byType.set(type, descriptions);
+  }
+
+  return descriptions;
+};
+
 /** A rule's descriptions of `type` that add a share of `unit`'s base defence for a promotion it has. */
 export const promotionDefenceDescriptions = (
   rule: Rule,
   type: string,
   unit: Unit,
   unitImprovementRegistry: UnitImprovementRegistry
-): (EffectDescription & { value: number })[] =>
-  rule.descriptions().filter(
-    (
-      description: EffectDescription
-    ): description is EffectDescription & { value: number } =>
-      description.type === type &&
-      description.yield === Defence &&
-      description.of === 'base' &&
-      typeof description.value === 'number' &&
-      typeof description.subject === 'function' &&
-      (description.subject === Promotion ||
-        description.subject.prototype instanceof Promotion) &&
-      hasPromotion(unit, description.subject as typeof Promotion, {
-        unitImprovementRegistry,
-      })
+): PromotionDefenceDescription[] =>
+  promotionDefenceDescriptionsOf(rule, type).filter(
+    ({ subject }: PromotionDefenceDescription): boolean =>
+      hasPromotion(unit, subject, { unitImprovementRegistry })
   );
 
 /**
@@ -70,7 +109,11 @@ export const unconditionalPromotionDefence =
   (attacker: Unit, candidate: Unit): number =>
     ruleRegistry
       .get(UnitYield)
-      .filter((rule: UnitYield): boolean => rule.enabled())
+      .filter(
+        (rule: UnitYield): boolean =>
+          promotionDefenceDescriptionsOf(rule, 'promotion_yield').length > 0 &&
+          rule.enabled()
+      )
       .flatMap((rule: UnitYield) =>
         promotionDefenceDescriptions(
           rule,
@@ -80,13 +123,16 @@ export const unconditionalPromotionDefence =
         )
       )
       .reduce(
-        (share: number, { value }: { value: number }): number => share + value,
+        (share: number, { value }: PromotionDefenceDescription): number =>
+          share + value,
         0
       );
 
 /**
  * The share of `candidate`'s defence its promotions add to its score against `attacker`: 0 for a unit with no
- *  promotion, otherwise the first `DefenderPromotionShare` answer, or `unconditionalPromotionDefence`'s.
+ *  promotion, otherwise the first `DefenderPromotionShare` answer, or `unconditionalPromotionDefence`'s. Pass the
+ *  game's `ruleRegistry`: the promotions' effects are read from its rules, so the shared registry finds none in a game
+ *  of its own.
  */
 export const promotionDefence =
   (dependencies: PromotionDefenceDependencies = {}) =>

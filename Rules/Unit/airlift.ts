@@ -29,7 +29,6 @@ import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
-import UnitImprovement from '@civ-clone/core-unit-improvement/UnitImprovement';
 import { promotionLevel } from '@civ-clone/core-unit-promotion/promotions';
 import distance from '../../lib/distance';
 import { instance as rngInstance } from '@civ-clone/core-random';

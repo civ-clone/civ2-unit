@@ -15,7 +15,7 @@
     "build": "npm run ts:compile && npm run prettier:format",
     "prettier:check": "prettier --config .prettierrc --check '**/*.ts'",
     "prettier:format": "prettier --config .prettierrc '**/*.ts' --write",
-    "test": "ts-mocha ./tests/*.test.ts",
+    "test": "NODE_OPTIONS=--max-old-space-size=6144 ts-mocha ./tests/*.test.ts",
     "ts:compile": "tsc --build tsconfig.json"
   },
   "devDependencies": {

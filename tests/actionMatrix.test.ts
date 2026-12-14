@@ -218,8 +218,9 @@ describe('unit actions', function (): void {
     // 362421 since core-unit 0.1.34 and base-unit-action-rules 0.1.7's `CanEnter` rules. 362428 since civ2-unit's own
     //  entering rows (land-aircraft, paradrop, airlift) ask them too, last, in the cells where their earlier criteria
     //  hold. 362444 since found-city asks the `CanFoundCity` rules last (base-unit-action-rules 0.1.8,
-    //  civ-clone/web-renderer#1973), in the cells where its earlier criteria hold.
-    expect(count).to.equal(362444);
+    //  civ-clone/web-renderer#1973), in the cells where its earlier criteria hold. 253660 since core-unit 0.1.36 asks a
+    //  unit's yield rules only for its own type (civ-clone/web-renderer#1123).
+    expect(count).to.equal(253660);
   });
 });
 

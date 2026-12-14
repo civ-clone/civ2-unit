@@ -517,7 +517,12 @@ export const getRules = ({
                       ),
                 } as unknown as CityRegistry)
               : cityRegistry,
-          escaped: (escaped: Unit): void => makeVeteran(escaped),
+          // Promoted, and its player told which city it reached (civ-clone/web-renderer#1079).
+          escaped: (escaped: Unit, reached: City | null): void => {
+            makeVeteran(escaped);
+
+            engine.emit('unit:escaped', escaped, city, reached);
+          },
           missionCost: 1,
           odds: (agent: Unit, oddsMode: EscapeMode): number =>
             escapeOdds(oddsMode, veteran(agent)),
@@ -630,15 +635,22 @@ export const getRules = ({
           mission instanceof StealTechnology &&
           theftOf(unit, city, mission) !== null
       ),
-      new Effect((unit: Unit, city: City): boolean =>
-        detected(
+      // The city's owner is told when one is caught (civ-clone/web-renderer#1079).
+      new Effect((unit: Unit, city: City): boolean => {
+        const caught = detected(
           unitRegistry
             .getByTile(city.tile())
             .filter((defender: Unit): boolean => defender !== unit),
           randomNumberGenerator,
           unitImprovementRegistry
-        )
-      )
+        );
+
+        if (caught) {
+          engine.emit('unit:mission-detected', unit, city);
+        }
+
+        return caught;
+      })
     ),
 
     // The advance: the one chosen, or the random walk over `@CIVILIZE` (`unit_spy.cpp:352-366`), drawn as the mission

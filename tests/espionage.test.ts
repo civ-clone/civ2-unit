@@ -314,7 +314,11 @@ describe('missions', function (): void {
     expect(diplomat.destroyed()).to.true;
 
     // A Spy at the city now robbed: a hard escape, so a caught check first.
-    const spy = new Spy(home, diplomat.player(), at(1, 1), game.rules);
+    const spy = new Spy(home, diplomat.player(), at(1, 1), game.rules),
+      escaped: unknown[][] = [];
+
+    // Its player is told which city it reached (civ-clone/web-renderer#1079).
+    game.engine.on('unit:escaped', (...args: unknown[]) => escaped.push(args));
 
     spy.moves().set(3);
     game.playerResearch.getByPlayer(enemy).addAdvance(BronzeWorking);
@@ -325,6 +329,7 @@ describe('missions', function (): void {
     expect(spy.destroyed()).to.false;
     expect(spy.tile()).to.equal(home.tile());
     expect(spy.moves().value()).to.equal(0);
+    expect(escaped).to.deep.equal([[spy, city, home]]);
     expect(
       game.unitImprovements
         .getByUnit(spy)
@@ -731,6 +736,25 @@ describe('escape odds, prices and a planted device, through the rules', function
     expect(await escapes(false, 0.5)).to.true;
     expect(await escapes(true, 0.24)).to.false;
     expect(await escapes(true, 0.25)).to.true;
+  });
+
+  it("tells the city's owner when its defenders stop a theft (civ-clone/web-renderer#1079)", async (): Promise<void> => {
+    const { game, enemy, city, unit, at } = await agent(Spy, 'computer'),
+      detected: unknown[][] = [];
+
+    game.playerResearch.getByPlayer(enemy).addAdvance(Alphabet);
+    new Diplomat(null, enemy, city.tile(), game.rules);
+    game.engine.on('unit:mission-detected', (...args: unknown[]) =>
+      detected.push(args)
+    );
+
+    // Every draw low: the theft's slot, then the defender's detection (a Diplomat at under 0.2).
+    withRng(game, draws(0, 0, 0, 0, 0, 0));
+    find(unit, at(2, 1), 'StealTechnology')!.perform();
+
+    expect(detected).to.deep.equal([[unit, city]]);
+    expect(game.playerResearch.getByPlayer(unit.player()).completed(Alphabet))
+      .to.false;
   });
 
   it('passes a caught check at odds 3, a veteran at 6 (`spy_check_caught`)', async (): Promise<void> => {

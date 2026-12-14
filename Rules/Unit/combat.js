@@ -6,7 +6,6 @@ const CityImprovementRegistry_1 = require("@civ-clone/core-city-improvement/City
 const CityRegistry_1 = require("@civ-clone/core-city/CityRegistry");
 const CombatModifiers_1 = require("@civ-clone/base-combat-rounds/lib/CombatModifiers");
 const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
-const UnitImprovementRegistry_1 = require("@civ-clone/core-unit-improvement/UnitImprovementRegistry");
 const UnitRegistry_1 = require("@civ-clone/core-unit/UnitRegistry");
 const strength_1 = require("./strength");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
@@ -17,8 +16,8 @@ const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Interceptor_1 = require("@civ-clone/base-unit-trait-interceptor/Interceptor");
 const SamMissileBattery_1 = require("@civ-clone/base-city-improvement-sammissilebattery/SamMissileBattery");
 const SingleUse_1 = require("@civ-clone/base-unit-trait-single-use/SingleUse");
-const Veteran_1 = require("@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran");
 const combatRoundsRules_1 = require("@civ-clone/base-combat-rounds/lib/combatRoundsRules");
+const promotionDefence_1 = require("../../lib/promotionDefence");
 const unitTable_1 = require("../../lib/unitTable");
 /** Civilization II's strengths are whole numbers at 8 steps to 1 (`unit_attack_strength`, `unit_defense_strength`). */
 exports.STRENGTH_SCALE = 8;
@@ -67,7 +66,8 @@ exports.combatModifiers = combatModifiers;
 /**
  * How well `candidate` would defend its square against `attacker`, as `unit_stack_best_defender` scores it:
  * - its defence as `unit_defense_strength` gives it (the type's defence at 8 steps to 1, times the terrain, river and
- *   the one bonus `defenceMultipliers` chooses, then a veteran's half), not the battle's: the Pikemen's ×1.5, AEGIS's
+ *   the one bonus `defenceMultipliers` chooses, then its promotions' share, truncated: a veteran's half, `score >> 1`,
+ *   `lib/promotionDefence`), not the battle's: the Pikemen's ×1.5, AEGIS's
  *   ×3 or ×5 and the city's defences aren't in it;
  * - times its hit points left over its maximum, truncated;
  * - +1 for a unit with the bonus against mounted units (the Pikemen's tie-break);
@@ -79,47 +79,49 @@ exports.combatModifiers = combatModifiers;
  * The original gives a tie to the later unit on the square; core-unit keeps the earlier one in a tie, so each score
  *  adds the unit's place on the square over a million, which only ever separates equal whole-number scores.
  */
-const defenderScore = (dependencies = {}) => (attacker, candidate) => {
-    const { cityImprovementRegistry = CityImprovementRegistry_1.instance, cityRegistry = CityRegistry_1.instance, unitImprovementRegistry = UnitImprovementRegistry_1.instance, unitRegistry = UnitRegistry_1.instance, } = dependencies, row = rowOf(candidate), tile = candidate.tile();
-    if (row === undefined) {
-        return candidate.defence().value();
-    }
-    if (row[1] === units_1.LAND && tile.isWater()) {
-        return -Infinity;
-    }
-    let score = Math.round((0, strength_1.defenceMultipliers)(dependencies)(candidate, attacker).reduce((total, [, multiplier]) => total * multiplier, row[5] * exports.STRENGTH_SCALE));
-    if (unitImprovementRegistry
-        .getByUnit(candidate)
-        .some((improvement) => improvement instanceof Veteran_1.default)) {
-        score += score >> 1;
-    }
-    const [remaining, maximum] = candidate.hitPoints();
-    if (maximum > 0) {
-        score = Math.trunc((remaining * score) / maximum);
-    }
-    if (candidate.hasTrait(DefenceBonusVsMounted_1.default)) {
-        score++;
-    }
-    const attackerIsAir = domainOf(attacker) === units_1.AIR;
-    if (candidate.hasTrait(DefenceBonusVsAir_1.default) && attackerIsAir) {
-        score *= attacker.hasTrait(SingleUse_1.default) ? 5 : 3;
-    }
-    if (candidate.hasTrait(Interceptor_1.default) &&
-        attackerIsAir &&
-        attacker.hasTrait(Interceptor_1.default)) {
-        score *= 2;
-    }
-    const city = cityRegistry.getByTile(tile);
-    if (row[1] === units_1.SEA && city !== null) {
-        score =
+const defenderScore = (dependencies = {}) => {
+    const shareOf = (0, promotionDefence_1.default)({
+        ruleRegistry: dependencies.ruleRegistry,
+        unitImprovementRegistry: dependencies.unitImprovementRegistry,
+    });
+    return (attacker, candidate) => {
+        const { cityImprovementRegistry = CityImprovementRegistry_1.instance, cityRegistry = CityRegistry_1.instance, unitRegistry = UnitRegistry_1.instance, } = dependencies, row = rowOf(candidate), tile = candidate.tile();
+        if (row === undefined) {
+            return candidate.defence().value();
+        }
+        if (row[1] === units_1.LAND && tile.isWater()) {
+            return -Infinity;
+        }
+        let score = Math.round((0, strength_1.defenceMultipliers)(dependencies)(candidate, attacker).reduce((total, [, multiplier]) => total * multiplier, row[5] * exports.STRENGTH_SCALE));
+        score = (0, promotionDefence_1.withPromotionDefence)(score, shareOf(attacker, candidate));
+        const [remaining, maximum] = candidate.hitPoints();
+        if (maximum > 0) {
+            score = Math.trunc((remaining * score) / maximum);
+        }
+        if (candidate.hasTrait(DefenceBonusVsMounted_1.default)) {
+            score++;
+        }
+        const attackerIsAir = domainOf(attacker) === units_1.AIR;
+        if (candidate.hasTrait(DefenceBonusVsAir_1.default) && attackerIsAir) {
+            score *= attacker.hasTrait(SingleUse_1.default) ? 5 : 3;
+        }
+        if (candidate.hasTrait(Interceptor_1.default) &&
             attackerIsAir &&
-                !cityImprovementRegistry
-                    .getByCity(city)
-                    .some((improvement) => improvement instanceof SamMissileBattery_1.default)
-                ? score * 2
-                : Math.trunc(score / 2);
-    }
-    return score + unitRegistry.getByTile(tile).indexOf(candidate) / 1e6;
+            attacker.hasTrait(Interceptor_1.default)) {
+            score *= 2;
+        }
+        const city = cityRegistry.getByTile(tile);
+        if (row[1] === units_1.SEA && city !== null) {
+            score =
+                attackerIsAir &&
+                    !cityImprovementRegistry
+                        .getByCity(city)
+                        .some((improvement) => improvement instanceof SamMissileBattery_1.default)
+                    ? score * 2
+                    : Math.trunc(score / 2);
+        }
+        return score + unitRegistry.getByTile(tile).indexOf(candidate) / 1e6;
+    };
 };
 exports.defenderScore = defenderScore;
 /** `defenderScore` as the `DefenderRank` rule `civ2-unit:unit/defender-rank`. */

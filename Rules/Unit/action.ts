@@ -253,6 +253,10 @@ import {
 import { EscapeMode, escapeOdds } from '@civ-clone/base-unit-agent/lib/escape';
 import { instance as randomNumberGeneratorInstance } from '@civ-clone/core-random';
 import buildManhattanProjectBuilt from '../../lib/manhattanProject';
+import {
+  grantPromotion,
+  hasPromotion,
+} from '@civ-clone/core-unit-promotion/promotions';
 import { isVeteran } from '../../lib/espionage';
 import missionRows from './missions';
 import { BARRACKS_REPAIR_STEPS, REPAIR_STEPS } from '../../lib/AlliedRepair';
@@ -707,8 +711,11 @@ export const getRules = ({
               escapeOdds: (spy: Unit, mode: EscapeMode): number =>
                 escapeOdds(mode, isVeteran(spy, unitImprovementRegistry)),
               escaped: (spy: Unit): void => {
-                if (!isVeteran(spy, unitImprovementRegistry)) {
-                  unitImprovementRegistry.register(new Veteran(spy));
+                if (!hasPromotion(spy, Veteran, { unitImprovementRegistry })) {
+                  grantPromotion(spy, Veteran, 'mission', {
+                    ruleRegistry,
+                    unitImprovementRegistry,
+                  });
                 }
 
                 // Off any ship it was aboard (base-unit-agent's `escape` unloads it from its default transport

@@ -85,6 +85,7 @@ const PlayerTreasuryRegistry_1 = require("@civ-clone/core-treasury/PlayerTreasur
 const escape_1 = require("@civ-clone/base-unit-agent/lib/escape");
 const core_random_1 = require("@civ-clone/core-random");
 const manhattanProject_1 = require("../../lib/manhattanProject");
+const promotions_1 = require("@civ-clone/core-unit-promotion/promotions");
 const espionage_1 = require("../../lib/espionage");
 const missions_1 = require("./missions");
 const AlliedRepair_1 = require("../../lib/AlliedRepair");
@@ -325,8 +326,11 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
             effect: (unit, to, from = unit.tile()) => new Actions_1.SabotageUnit(from, to, unit, ruleRegistry, unitRegistry, cityRegistry, randomNumberGenerator, {
                 escapeOdds: (spy, mode) => (0, escape_1.escapeOdds)(mode, (0, espionage_1.isVeteran)(spy, unitImprovementRegistry)),
                 escaped: (spy) => {
-                    if (!(0, espionage_1.isVeteran)(spy, unitImprovementRegistry)) {
-                        unitImprovementRegistry.register(new Veteran_1.default(spy));
+                    if (!(0, promotions_1.hasPromotion)(spy, Veteran_1.default, { unitImprovementRegistry })) {
+                        (0, promotions_1.grantPromotion)(spy, Veteran_1.default, 'mission', {
+                            ruleRegistry,
+                            unitImprovementRegistry,
+                        });
                     }
                     // Off any ship it was aboard (base-unit-agent's `escape` unloads it from its default transport
                     //  registry, which a game of its own doesn't use; SabotageUnit doesn't pass the game's on).

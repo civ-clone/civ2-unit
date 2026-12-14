@@ -12,7 +12,7 @@ const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Fuel_1 = require("@civ-clone/base-unit-fuel/lib/Fuel");
 const Yield_2 = require("@civ-clone/core-unit/Rules/Yield");
-const Veteran_1 = require("@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran");
+const veteranRules_1 = require("@civ-clone/base-unit-improvement-veteran/veteranRules");
 const unitTable_1 = require("../../lib/unitTable");
 /**
  * How many aircraft a carrier holds. Civilization II's Carrier has no hold (`@UNITS` column 10 is 0: aircraft land on
@@ -57,11 +57,11 @@ const combatYieldRules = () => exports.combatYields.flatMap(([YieldType, value])
 exports.combatYieldRules = combatYieldRules;
 /** A veteran attacks and defends at half as much again (`unit_attack_strength`, `unit_defense_strength`). */
 const getRules = (unitImprovementRegistry = UnitImprovementRegistry_1.instance, ruleRegistry = RuleRegistry_1.instance, transportRegistry = TransportRegistry_1.instance) => [
-    ...(0, unitYieldRules_1.default)('civ2-unit', { ruleRegistry, transportRegistry, unitImprovementRegistry }, {
-        stats: exports.stats,
-        improvements: [[Veteran_1.default, 0.5, Yields_1.Attack, Yields_1.Defence]],
-        capacity: exports.capacity,
-    }),
+    ...(0, unitYieldRules_1.default)('civ2-unit', { ruleRegistry, transportRegistry, unitImprovementRegistry }, { stats: exports.stats, improvements: [], capacity: [] }),
+    // A veteran's half, as a promotion (base-unit-improvement-veteran's `veteranRules`), under the ids and in the place
+    //  base-unit-yield's `improvements` gave it.
+    ...(0, veteranRules_1.default)({ share: 0.5, prefix: 'civ2-unit' }, { ruleRegistry, unitImprovementRegistry }),
+    ...(0, unitYieldRules_1.default)('civ2-unit', { ruleRegistry, transportRegistry, unitImprovementRegistry }, { stats: [], improvements: [], capacity: exports.capacity }),
     ...(0, exports.combatYieldRules)(),
 ];
 exports.getRules = getRules;

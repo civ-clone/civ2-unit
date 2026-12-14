@@ -29,8 +29,7 @@ import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
-import UnitImprovement from '@civ-clone/core-unit-improvement/UnitImprovement';
-import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
+import { promotionLevel } from '@civ-clone/core-unit-promotion/promotions';
 import distance from '../../lib/distance';
 import { instance as rngInstance } from '@civ-clone/core-random';
 import { unitTypes } from '../../lib/unitTable';
@@ -87,15 +86,7 @@ export const airliftThreat = (
         [count]: [number, Player | null],
         unit: Unit
       ): [number, Player | null] => [
-        count +
-          (unitImprovementRegistry
-            .getByUnit(unit)
-            .some(
-              (improvement: UnitImprovement): boolean =>
-                improvement instanceof Veteran
-            )
-            ? 2
-            : 1),
+        count + (promotionLevel(unit, { unitImprovementRegistry }) > 0 ? 2 : 1),
         unit.player(),
       ],
       [0, null]

@@ -19,12 +19,15 @@ export declare const STRENGTH_SCALE = 8;
  */
 export declare const combatModifiers: () => CombatModifiers[];
 export interface RankDependencies extends Dependencies {
+  /** The rules a `DefenderPromotionShare` rule, or a promotion's described yield, is read from. */
+  ruleRegistry?: RuleRegistry;
   unitRegistry?: UnitRegistry;
 }
 /**
  * How well `candidate` would defend its square against `attacker`, as `unit_stack_best_defender` scores it:
  * - its defence as `unit_defense_strength` gives it (the type's defence at 8 steps to 1, times the terrain, river and
- *   the one bonus `defenceMultipliers` chooses, then a veteran's half), not the battle's: the Pikemen's ×1.5, AEGIS's
+ *   the one bonus `defenceMultipliers` chooses, then its promotions' share, truncated: a veteran's half, `score >> 1`,
+ *   `lib/promotionDefence`), not the battle's: the Pikemen's ×1.5, AEGIS's
  *   ×3 or ×5 and the city's defences aren't in it;
  * - times its hit points left over its maximum, truncated;
  * - +1 for a unit with the bonus against mounted units (the Pikemen's tie-break);

@@ -34,7 +34,7 @@ import Fuel from '@civ-clone/base-unit-fuel/lib/Fuel';
 import YieldValue from '@civ-clone/core-yield/Yield';
 import Unit from '@civ-clone/core-unit/Unit';
 import { Yield as UnitYield } from '@civ-clone/core-unit/Rules/Yield';
-import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
+import veteranRules from '@civ-clone/base-unit-improvement-veteran/veteranRules';
 import { unitTypes } from '../../lib/unitTable';
 
 /**
@@ -129,11 +129,18 @@ export const getRules = (
   ...unitYieldRules(
     'civ2-unit',
     { ruleRegistry, transportRegistry, unitImprovementRegistry },
-    {
-      stats,
-      improvements: [[Veteran, 0.5, Attack, Defence]],
-      capacity,
-    }
+    { stats, improvements: [], capacity: [] }
+  ),
+  // A veteran's half, as a promotion (base-unit-improvement-veteran's `veteranRules`), under the ids and in the place
+  //  base-unit-yield's `improvements` gave it.
+  ...veteranRules(
+    { share: 0.5, prefix: 'civ2-unit' },
+    { ruleRegistry, unitImprovementRegistry }
+  ),
+  ...unitYieldRules(
+    'civ2-unit',
+    { ruleRegistry, transportRegistry, unitImprovementRegistry },
+    { stats: [], improvements: [], capacity }
   ),
   ...combatYieldRules(),
 ];

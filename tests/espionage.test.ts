@@ -48,6 +48,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import UnitAction from '@civ-clone/core-unit/Action';
 import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
+import { GrantPromotion } from '@civ-clone/core-unit-promotion/Rules/GrantPromotion';
 import dependenciesOf from '@civ-clone/civ2-diplomacy/lib/dependenciesOf';
 import espionage from '../Rules/Unit/espionage';
 import { expect } from 'chai';
@@ -344,6 +345,45 @@ describe('missions', function (): void {
             (interaction as unknown as AdvanceStolen).city() === city
         )
     ).length(2);
+  });
+
+  it("makes an escaped Spy a veteran through the game's GrantPromotion rules, for its mission", async (): Promise<void> => {
+    const {
+        game,
+        enemy,
+        home,
+        unit: diplomat,
+        at,
+      } = await mission(Diplomat, 'computer'),
+      asked: unknown[][] = [];
+
+    game.rules.register(
+      new GrantPromotion(
+        new Effect((unit: Unit, P: unknown, cause: string): undefined => {
+          asked.push([unit, P, cause]);
+
+          return undefined;
+        })
+      )
+    );
+
+    game.playerResearch.getByPlayer(enemy).addAdvance(Alphabet);
+    find(diplomat, at(2, 1), 'StealTechnology')!.perform();
+
+    const spy = new Spy(home, diplomat.player(), at(1, 1), game.rules);
+
+    spy.moves().set(3);
+    game.playerResearch.getByPlayer(enemy).addAdvance(BronzeWorking);
+    withRng(game, draws(0.5, 0.5, 0.2, 0.9));
+    find(spy, at(2, 1), 'StealTechnology')!.perform();
+
+    expect(spy.tile()).to.equal(home.tile());
+    expect(asked).to.deep.equal([[spy, Veteran, 'mission']]);
+    expect(
+      game.unitImprovements
+        .getByUnit(spy)
+        .some((improvement) => improvement instanceof Veteran)
+    ).to.true;
   });
 
   it('offers a Diplomat a theft once per city, and a Spy again (`CITYF_TECH_STOLEN`)', async (): Promise<void> => {

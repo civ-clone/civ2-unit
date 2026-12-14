@@ -12,7 +12,7 @@ const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Low_1 = require("@civ-clone/core-rule/Priorities/Low");
 const Moved_1 = require("@civ-clone/core-unit/Rules/Moved");
 const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
-const Veteran_1 = require("@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran");
+const promotions_1 = require("@civ-clone/core-unit-promotion/promotions");
 const distance_1 = require("../../lib/distance");
 const core_random_1 = require("@civ-clone/core-random");
 const unitTable_1 = require("../../lib/unitTable");
@@ -36,12 +36,7 @@ const airliftThreat = (player, from, to, { interactionRegistry = InteractionRegi
         [from, to].some((city) => (0, distance_1.default)(city, unit.tile()) <= Math.trunc(unit.movement().value()));
 })
     .reduce(([count], unit) => [
-    count +
-        (unitImprovementRegistry
-            .getByUnit(unit)
-            .some((improvement) => improvement instanceof Veteran_1.default)
-            ? 2
-            : 1),
+    count + ((0, promotions_1.promotionLevel)(unit, { unitImprovementRegistry }) > 0 ? 2 : 1),
     unit.player(),
 ], [0, null]);
 exports.airliftThreat = airliftThreat;

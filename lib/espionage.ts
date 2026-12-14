@@ -9,7 +9,7 @@ import Advance from '@civ-clone/core-science/Advance';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import { Spy } from '../Units';
 import Unit from '@civ-clone/core-unit/Unit';
-import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
+import { promotionLevel } from '@civ-clone/core-unit-promotion/promotions';
 import { unitTypes } from './unitTable';
 
 // The numbers of Civilization II's Diplomat and Spy missions (OpenCiv2 `src/auto/unit_spy.cpp`, at e39fe7b), as pure
@@ -19,14 +19,14 @@ import { unitTypes } from './unitTable';
 /** Whether `unit` is a Spy (`units[unit].type == UNIT_SPY`); a Diplomat is not. */
 export const isSpy = (unit: Unit): boolean => unit instanceof Spy;
 
-/** Whether `unit` is a veteran (`UNITF_VETERAN`). */
+/**
+ * Whether `unit` counts as a veteran (`UNITF_VETERAN`): it has a promotion (core-unit-promotion), which, in Civilization
+ *  II, can only be `Veteran`.
+ */
 export const isVeteran = (
   unit: Unit,
   unitImprovementRegistry: UnitImprovementRegistry = unitImprovementRegistryInstance
-): boolean =>
-  unitImprovementRegistry
-    .getByUnit(unit)
-    .some((improvement): boolean => improvement instanceof Veteran);
+): boolean => promotionLevel(unit, { unitImprovementRegistry }) > 0;
 
 /** The `@UNITS` row of `unit`'s type, if it is one of Civ2's. */
 export const unitRow = (unit: Unit): UnitRow | undefined => {

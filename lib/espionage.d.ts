@@ -5,7 +5,10 @@ import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Unit from '@civ-clone/core-unit/Unit';
 /** Whether `unit` is a Spy (`units[unit].type == UNIT_SPY`); a Diplomat is not. */
 export declare const isSpy: (unit: Unit) => boolean;
-/** Whether `unit` is a veteran (`UNITF_VETERAN`). */
+/**
+ * Whether `unit` counts as a veteran (`UNITF_VETERAN`): it has a promotion (core-unit-promotion), which, in Civilization
+ *  II, can only be `Veteran`.
+ */
 export declare const isVeteran: (
   unit: Unit,
   unitImprovementRegistry?: UnitImprovementRegistry

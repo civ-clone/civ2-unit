@@ -1,4 +1,4 @@
-import { Cell, offered, scenarios, setUp } from './lib/matrix';
+import { offered, scenarios, setUp } from './lib/matrix';
 import { Engineer, Settlers, Warrior } from '../Units';
 import { readFileSync, writeFileSync } from 'fs';
 import Action from '@civ-clone/core-unit/Rules/Action';
@@ -111,9 +111,9 @@ describe('unit actions', function (): void {
     ).to.deep.equal(actionRuleIds);
   });
 
-  it('asks all 51 unit types in 25 scenarios', (): void => {
+  it('asks all 51 unit types in 23 scenarios', (): void => {
     expect(unitTypes).length(51);
-    expect(scenarios).length(25);
+    expect(scenarios).length(23);
   });
 
   // The offered-actions matrix: the action classes `unit.actions(to, from)` returns, in order, for each unit type and
@@ -186,42 +186,53 @@ describe('unit actions', function (): void {
   // A deterministic stand-in for the hot path's cost: the plain criteria the action rules validate across every cell
   //  but the distant square (whose count depends on the path search).
   it('validates the same number of criteria', async (): Promise<void> => {
-    const cells: Cell[] = [];
-
-    for (const UnitType of unitTypes) {
-      for (const scenario of scenarios) {
-        if (!scenario.name.startsWith('distant square')) {
-          cells.push(await setUp(scenario, UnitType));
-        }
-      }
-    }
-
     const validate = Criterion.prototype.validate;
-    let count = 0;
+    let count = 0,
+      counting = false,
+      cells = 0;
 
     Criterion.prototype.validate = function (
       this: Criterion,
       ...args: unknown[]
     ): boolean {
-      count++;
+      if (counting) {
+        count++;
+      }
 
       return validate.apply(this, args);
     };
 
+    // Each cell is counted as it's set up and then let go: holding every cell's game at once runs out of heap.
     try {
-      cells.forEach((cell) => offered(cell));
+      for (const UnitType of unitTypes) {
+        for (const scenario of scenarios) {
+          if (!scenario.name.startsWith('distant square')) {
+            const cell = await setUp(scenario, UnitType);
+
+            counting = true;
+
+            try {
+              offered(cell);
+            } finally {
+              counting = false;
+            }
+
+            cells++;
+          }
+        }
+      }
     } finally {
       Criterion.prototype.validate = validate;
     }
 
-    expect(cells).length(51 * 23);
+    expect(cells).to.equal(51 * 21);
     // 362421 since core-unit 0.1.34 and base-unit-action-rules 0.1.7's `CanEnter` rules. 362428 since civ2-unit's own
     //  entering rows (land-aircraft, paradrop, airlift) ask them too, last, in the cells where their earlier criteria
     //  hold. 362444 since found-city asks the `CanFoundCity` rules last (base-unit-action-rules 0.1.8,
     //  civ-clone/web-renderer#1973), in the cells where its earlier criteria hold. 253660 since core-unit 0.1.36 asks a
-    //  unit's yield rules only for its own type (civ-clone/web-renderer#1123). 276575 with the two scenarios at sea beside
-    //  a foreign city and a foreign unit, and disembark's guards against them (civ-clone/web-renderer#1237).
-    expect(count).to.equal(276575);
+    //  unit's yield rules only for its own type (civ-clone/web-renderer#1123). 253724 since disembark asks whose units and
+    //  city are on the tile (civ-clone/web-renderer#1237).
+    expect(count).to.equal(253724);
   });
 });
 

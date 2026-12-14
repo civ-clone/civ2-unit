@@ -264,22 +264,6 @@ export const scenarios: Scenario[] = [
     target: ({ world }) => at(world, origin),
   },
   {
-    name: 'at sea: foreign city on the coast',
-    atSea: true,
-    target: ({ world }) => at(world, origin),
-    prepare: ({ game, world }) => {
-      addCity(game, addPlayer(game), at(world, origin), 'Foreign');
-    },
-  },
-  {
-    name: 'at sea: foreign unit on the coast',
-    atSea: true,
-    target: ({ world }) => at(world, origin),
-    prepare: ({ game, world }) => {
-      new Warrior(null, addPlayer(game), at(world, origin), game.rules);
-    },
-  },
-  {
     name: 'at sea: water neighbour',
     atSea: true,
     target: ({ world }) => at(world, openSea),

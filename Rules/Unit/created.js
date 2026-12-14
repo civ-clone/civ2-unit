@@ -10,6 +10,7 @@ const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Roles_1 = require("@civ-clone/base-unit-role/Roles");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Veteran_1 = require("@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran");
+const promotions_1 = require("@civ-clone/core-unit-promotion/promotions");
 const roleOf_1 = require("@civ-clone/base-unit-role/roleOf");
 // Under Communism a unit of the diplomacy role built in a city is a veteran: OpenCiv2 `city_process_production_unit`
 //  (`src/auto/city_production.cpp`, richardpenman/civ2@49f26ec) sets the flag for `ROLE_DIPLOMACY` when the builder's
@@ -26,7 +27,9 @@ const getRules = ({ playerGovernmentRegistry = PlayerGovernmentRegistry_1.instan
         catch (e) {
             return false;
         }
-    }), new Effect_1.default((unit) => unitImprovementRegistry.register(new Veteran_1.default(unit)))),
+    }), new Effect_1.default((unit) => {
+        (0, promotions_1.grantPromotion)(unit, Veteran_1.default, 'government', { ruleRegistry, unitImprovementRegistry }, Communism_1.default);
+    })),
 ];
 exports.getRules = getRules;
 exports.default = exports.getRules;

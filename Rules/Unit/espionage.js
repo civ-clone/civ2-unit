@@ -58,6 +58,7 @@ const ProcessYield_1 = require("@civ-clone/core-city/Rules/ProcessYield");
 const cosmic_1 = require("@civ-clone/civ2-rules/data/cosmic");
 const WaterPoisoned_1 = require("@civ-clone/base-unit-action-poison-water/Rules/WaterPoisoned");
 const Veteran_1 = require("@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran");
+const promotions_1 = require("@civ-clone/core-unit-promotion/promotions");
 const escape_2 = require("@civ-clone/base-unit-agent/lib/escape");
 const isHuman_1 = require("@civ-clone/civ2-difficulty/isHuman");
 const makeContact_1 = require("@civ-clone/base-diplomacy-interaction-contact/makeContact");
@@ -138,8 +139,11 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
         : (0, stealAdvance_1.firstStealableAdvance)(unit.player(), city.player(), espionage_1.theftOrder, randomNumberGenerator, { playerResearchRegistry }), 
     // Whether a planted device's Spy was a veteran, read before the blast destroys it.
     plantedByVeteran = new WeakMap(), makeVeteran = (unit) => {
-        if (!veteran(unit)) {
-            unitImprovementRegistry.register(new Veteran_1.default(unit));
+        if (!(0, promotions_1.hasPromotion)(unit, Veteran_1.default, { unitImprovementRegistry })) {
+            (0, promotions_1.grantPromotion)(unit, Veteran_1.default, 'mission', {
+                ruleRegistry,
+                unitImprovementRegistry,
+            });
         }
     }, gold = (player) => {
         try {

@@ -24,10 +24,6 @@ import {
   instance as ruleRegistryInstance,
 } from '@civ-clone/core-rule/RuleRegistry';
 import {
-  UnitImprovementRegistry,
-  instance as unitImprovementRegistryInstance,
-} from '@civ-clone/core-unit-improvement/UnitImprovementRegistry';
-import {
   UnitRegistry,
   instance as unitRegistryInstance,
 } from '@civ-clone/core-unit/UnitRegistry';
@@ -43,9 +39,10 @@ import Interceptor from '@civ-clone/base-unit-trait-interceptor/Interceptor';
 import SamMissileBattery from '@civ-clone/base-city-improvement-sammissilebattery/SamMissileBattery';
 import SingleUse from '@civ-clone/base-unit-trait-single-use/SingleUse';
 import Unit from '@civ-clone/core-unit/Unit';
-import UnitImprovement from '@civ-clone/core-unit-improvement/UnitImprovement';
-import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
 import combatRoundsRules from '@civ-clone/base-combat-rounds/lib/combatRoundsRules';
+import promotionDefence, {
+  withPromotionDefence,
+} from '../../lib/promotionDefence';
 import { unitTypes } from '../../lib/unitTable';
 
 /** Civilization II's strengths are whole numbers at 8 steps to 1 (`unit_attack_strength`, `unit_defense_strength`). */
@@ -132,13 +129,16 @@ export const combatModifiers = (): CombatModifiers[] => [
 ];
 
 export interface RankDependencies extends Dependencies {
+  /** The rules a `DefenderPromotionShare` rule, or a promotion's described yield, is read from. */
+  ruleRegistry?: RuleRegistry;
   unitRegistry?: UnitRegistry;
 }
 
 /**
  * How well `candidate` would defend its square against `attacker`, as `unit_stack_best_defender` scores it:
  * - its defence as `unit_defense_strength` gives it (the type's defence at 8 steps to 1, times the terrain, river and
- *   the one bonus `defenceMultipliers` chooses, then a veteran's half), not the battle's: the Pikemen's ×1.5, AEGIS's
+ *   the one bonus `defenceMultipliers` chooses, then its promotions' share, truncated: a veteran's half, `score >> 1`,
+ *   `lib/promotionDefence`), not the battle's: the Pikemen's ×1.5, AEGIS's
  *   ×3 or ×5 and the city's defences aren't in it;
  * - times its hit points left over its maximum, truncated;
  * - +1 for a unit with the bonus against mounted units (the Pikemen's tie-break);
@@ -150,13 +150,16 @@ export interface RankDependencies extends Dependencies {
  * The original gives a tie to the later unit on the square; core-unit keeps the earlier one in a tie, so each score
  *  adds the unit's place on the square over a million, which only ever separates equal whole-number scores.
  */
-export const defenderScore =
-  (dependencies: RankDependencies = {}) =>
-  (attacker: Unit, candidate: Unit): number => {
+export const defenderScore = (dependencies: RankDependencies = {}) => {
+  const shareOf = promotionDefence({
+    ruleRegistry: dependencies.ruleRegistry,
+    unitImprovementRegistry: dependencies.unitImprovementRegistry,
+  });
+
+  return (attacker: Unit, candidate: Unit): number => {
     const {
         cityImprovementRegistry = cityImprovementRegistryInstance,
         cityRegistry = cityRegistryInstance,
-        unitImprovementRegistry = unitImprovementRegistryInstance,
         unitRegistry = unitRegistryInstance,
       } = dependencies,
       row = rowOf(candidate),
@@ -178,16 +181,7 @@ export const defenderScore =
       )
     );
 
-    if (
-      unitImprovementRegistry
-        .getByUnit(candidate)
-        .some(
-          (improvement: UnitImprovement): boolean =>
-            improvement instanceof Veteran
-        )
-    ) {
-      score += score >> 1;
-    }
+    score = withPromotionDefence(score, shareOf(attacker, candidate));
 
     const [remaining, maximum] = candidate.hitPoints();
 
@@ -230,6 +224,7 @@ export const defenderScore =
 
     return score + unitRegistry.getByTile(tile).indexOf(candidate) / 1e6;
   };
+};
 
 /** `defenderScore` as the `DefenderRank` rule `civ2-unit:unit/defender-rank`. */
 export const defenderRank = (

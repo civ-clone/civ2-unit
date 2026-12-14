@@ -17,6 +17,7 @@ import { DiplomacyRole } from '@civ-clone/base-unit-role/Roles';
 import Effect from '@civ-clone/core-rule/Effect';
 import Unit from '@civ-clone/core-unit/Unit';
 import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
+import { grantPromotion } from '@civ-clone/core-unit-promotion/promotions';
 import { hasRole } from '@civ-clone/base-unit-role/roleOf';
 
 export interface CreatedRegistries {
@@ -50,9 +51,15 @@ export const getRules = ({
         return false;
       }
     }),
-    new Effect((unit: Unit): void =>
-      unitImprovementRegistry.register(new Veteran(unit))
-    )
+    new Effect((unit: Unit): void => {
+      grantPromotion(
+        unit,
+        Veteran,
+        'government',
+        { ruleRegistry, unitImprovementRegistry },
+        Communism
+      );
+    })
   ),
 ];
 

@@ -12,12 +12,21 @@ the lifecycle rules and the action table.
   land unit fights at 1 a side; a submarine defends at 1; a ship in port attacked by anything but a ship defends at 1
   and the attacker's is doubled; a helicopter attacked by an air-superiority unit defends at 1 (and at half its
   defence, a `Strength` rule).
-- **The defender** (`DefenderRank`, `unit_stack_best_defender`): `unit_defense_strength` alone, times hit points left,
+- **The defender** (`DefenderRank`, `unit_stack_best_defender`): `unit_defense_strength` alone (with its promotions'
+  share, below), times hit points left,
   then +1 for Pikemen, ×3 or ×5 for AEGIS against aircraft or missiles, ×2 for a fighter against a fighter, and a ship
   in a city ×2 against aircraft without a SAM Battery or halved; a land unit aboard a ship can't defend. Ties go to the
   later unit, as in the original.
 - **Defence:** a land unit on a Fortress ×2, in place of fortified, except against aircraft and units that ignore walls.
 - **Attack:** a unit that paradropped this turn ×1.5, after a veteran's.
+- **Promotions** (core-unit-promotion): `Veteran` is a promotion, granted through `grantPromotion` (Communism's
+  diplomats `government`, an escaped Spy `mission`, a win `battle`), so an add-on can give something else in its place.
+  Its +50% is base-unit-improvement-veteran's `veteranRules`, under this package's rule ids. A veteran's odds in
+  missions and airlifts ask whether a unit has a promotion. The defender's score adds the share of its defence that its
+  promotions always add (`lib/promotionDefence`: each enabled unit `Yield` rule described as a `promotion_yield` on
+  `Defence`), truncated, so a veteran's is `score >> 1` as before. A set takes its place by answering
+  `DefenderPromotionShare` (civ2-enhanced counts promotions whose defence depends on the battle too); this package
+  registers none.
 - **After a battle:** the winner may become a veteran (base-unit-veteran-promotion, at the strengths fought at; never a
   missile; Sun Tzu's War Academy is civ2-wonder's); a defender's stack survives it in a city, on a Fortress or on an
   Airbase; a city that loses a defender shrinks, unless it has City Walls (or its owner the Great Wall), the attacker

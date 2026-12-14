@@ -139,6 +139,10 @@ import Yield from '@civ-clone/core-yield/Yield';
 import { cosmic } from '@civ-clone/civ2-rules/data/cosmic';
 import WaterPoisoned from '@civ-clone/base-unit-action-poison-water/Rules/WaterPoisoned';
 import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
+import {
+  grantPromotion,
+  hasPromotion,
+} from '@civ-clone/core-unit-promotion/promotions';
 import Advance from '@civ-clone/core-science/Advance';
 import escape from '@civ-clone/base-unit-agent/lib/escape';
 import isHuman from '@civ-clone/civ2-difficulty/isHuman';
@@ -318,8 +322,11 @@ export const getRules = ({
     // Whether a planted device's Spy was a veteran, read before the blast destroys it.
     plantedByVeteran = new WeakMap<Action, boolean>(),
     makeVeteran = (unit: Unit): void => {
-      if (!veteran(unit)) {
-        unitImprovementRegistry.register(new Veteran(unit));
+      if (!hasPromotion(unit, Veteran, { unitImprovementRegistry })) {
+        grantPromotion(unit, Veteran, 'mission', {
+          ruleRegistry,
+          unitImprovementRegistry,
+        });
       }
     },
     gold = (player: Player): number => {

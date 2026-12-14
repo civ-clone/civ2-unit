@@ -37,6 +37,25 @@ export declare const promotionDefenceDescriptions: (
   unit: Unit,
   unitImprovementRegistry: UnitImprovementRegistry
 ) => PromotionDefenceDescription[];
+/** A rule with its promotion defence descriptions of one type. */
+export type DescribedRule<RuleType extends Rule = Rule> = [
+  RuleType,
+  PromotionDefenceDescription[]
+];
+/**
+ * The rules of `rules` that have descriptions of `type` adding a share of a unit's base defence for a promotion, with
+ *  those descriptions: worked out once for each list `RuleRegistry#get` answers.
+ */
+export declare const describedRules: <RuleType extends Rule<any[], any>>(
+  rules: readonly RuleType[],
+  type: string
+) => DescribedRule<RuleType>[];
+/** The sum of the `value`s of `descriptions` for a promotion `unit` has. */
+export declare const shareOf: (
+  descriptions: PromotionDefenceDescription[],
+  unit: Unit,
+  unitImprovementRegistry: UnitImprovementRegistry
+) => number;
 /**
  * The share of `candidate`'s defence its promotions always add: each enabled unit `Yield` rule described as a
  *  promotion's yield (`promotion_yield`, core-unit-promotion's `promotionYield`, as `Veteran`'s is) on `Defence`, for a
@@ -56,9 +75,13 @@ export declare const unconditionalPromotionDefence: ({
  *  game's `ruleRegistry`: the promotions' effects are read from its rules, so the shared registry finds none in a game
  *  of its own.
  */
-export declare const promotionDefence: (
-  dependencies?: PromotionDefenceDependencies
-) => (attacker: Unit, candidate: Unit) => number;
+export declare const promotionDefence: ({
+  ruleRegistry,
+  unitImprovementRegistry,
+}?: PromotionDefenceDependencies) => (
+  attacker: Unit,
+  candidate: Unit
+) => number;
 /**
  * `score` with `share` of it added, truncated, as `unit_defense_strength` adds a veteran's half (`score += score >> 1`):
  *  for a whole `score` of 0 or more, `Math.trunc(score * 0.5)` is `score >> 1`.

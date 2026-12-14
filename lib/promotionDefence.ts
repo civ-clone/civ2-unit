@@ -95,6 +95,68 @@ export const promotionDefenceDescriptions = (
       hasPromotion(unit, subject, { unitImprovementRegistry })
   );
 
+/** A rule with its promotion defence descriptions of one type. */
+export type DescribedRule<RuleType extends Rule = Rule> = [
+  RuleType,
+  PromotionDefenceDescription[]
+];
+
+// The rules of a list (`RuleRegistry#get`'s answer, the enabled rules of a type, which is a new list whenever they
+//  change) that describe a promotion's defence, by description type, so a score looks at those few rules alone.
+const describedRulesOf = new WeakMap<
+  readonly Rule[],
+  Map<string, DescribedRule<any>[]>
+>();
+
+/**
+ * The rules of `rules` that have descriptions of `type` adding a share of a unit's base defence for a promotion, with
+ *  those descriptions: worked out once for each list `RuleRegistry#get` answers.
+ */
+export const describedRules = <RuleType extends Rule>(
+  rules: readonly RuleType[],
+  type: string
+): DescribedRule<RuleType>[] => {
+  let byType = describedRulesOf.get(rules);
+
+  if (byType === undefined) {
+    byType = new Map();
+    describedRulesOf.set(rules, byType);
+  }
+
+  let found = byType.get(type) as DescribedRule<RuleType>[] | undefined;
+
+  if (found === undefined) {
+    found = rules
+      .map(
+        (rule: RuleType): DescribedRule<RuleType> => [
+          rule,
+          promotionDefenceDescriptionsOf(rule, type),
+        ]
+      )
+      .filter(([, descriptions]) => descriptions.length > 0);
+    byType.set(type, found);
+  }
+
+  return found;
+};
+
+/** The sum of the `value`s of `descriptions` for a promotion `unit` has. */
+export const shareOf = (
+  descriptions: PromotionDefenceDescription[],
+  unit: Unit,
+  unitImprovementRegistry: UnitImprovementRegistry
+): number => {
+  let share = 0;
+
+  for (const { subject, value } of descriptions) {
+    if (hasPromotion(unit, subject, { unitImprovementRegistry })) {
+      share += value;
+    }
+  }
+
+  return share;
+};
+
 /**
  * The share of `candidate`'s defence its promotions always add: each enabled unit `Yield` rule described as a
  *  promotion's yield (`promotion_yield`, core-unit-promotion's `promotionYield`, as `Veteran`'s is) on `Defence`, for a
@@ -106,27 +168,18 @@ export const unconditionalPromotionDefence =
     ruleRegistry = ruleRegistryInstance,
     unitImprovementRegistry = unitImprovementRegistryInstance,
   }: PromotionDefenceDependencies = {}) =>
-  (attacker: Unit, candidate: Unit): number =>
-    ruleRegistry
-      .get(UnitYield)
-      .filter(
-        (rule: UnitYield): boolean =>
-          promotionDefenceDescriptionsOf(rule, 'promotion_yield').length > 0 &&
-          rule.enabled()
-      )
-      .flatMap((rule: UnitYield) =>
-        promotionDefenceDescriptions(
-          rule,
-          'promotion_yield',
-          candidate,
-          unitImprovementRegistry
-        )
-      )
-      .reduce(
-        (share: number, { value }: PromotionDefenceDescription): number =>
-          share + value,
-        0
-      );
+  (attacker: Unit, candidate: Unit): number => {
+    let share = 0;
+
+    for (const [, descriptions] of describedRules(
+      ruleRegistry.get(UnitYield),
+      'promotion_yield'
+    )) {
+      share += shareOf(descriptions, candidate, unitImprovementRegistry);
+    }
+
+    return share;
+  };
 
 /**
  * The share of `candidate`'s defence its promotions add to its score against `attacker`: 0 for a unit with no
@@ -134,26 +187,26 @@ export const unconditionalPromotionDefence =
  *  game's `ruleRegistry`: the promotions' effects are read from its rules, so the shared registry finds none in a game
  *  of its own.
  */
-export const promotionDefence =
-  (dependencies: PromotionDefenceDependencies = {}) =>
-  (attacker: Unit, candidate: Unit): number => {
-    const {
-      ruleRegistry = ruleRegistryInstance,
-      unitImprovementRegistry = unitImprovementRegistryInstance,
-    } = dependencies;
+export const promotionDefence = ({
+  ruleRegistry = ruleRegistryInstance,
+  unitImprovementRegistry = unitImprovementRegistryInstance,
+}: PromotionDefenceDependencies = {}) => {
+  const unconditional = unconditionalPromotionDefence({
+    ruleRegistry,
+    unitImprovementRegistry,
+  });
 
+  return (attacker: Unit, candidate: Unit): number => {
     if (!hasPromotion(candidate, Promotion, { unitImprovementRegistry })) {
       return 0;
     }
 
     return (
       firstAnswer(ruleRegistry, DefenderPromotionShare, attacker, candidate) ??
-      unconditionalPromotionDefence({ ruleRegistry, unitImprovementRegistry })(
-        attacker,
-        candidate
-      )
+      unconditional(attacker, candidate)
     );
   };
+};
 
 /**
  * `score` with `share` of it added, truncated, as `unit_defense_strength` adds a veteran's half (`score += score >> 1`):

@@ -19,6 +19,7 @@ import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/V
 import { defenceMultipliers } from '../Rules/Unit/strength';
 import { expect } from 'chai';
 import { unitTypes } from '../lib/unitTable';
+import unitYield from '../Rules/Unit/yield';
 
 describe('promotions', function (): void {
   this.timeout(60000);
@@ -47,6 +48,18 @@ describe('promotions', function (): void {
 
     expect(asked).to.deep.equal([[Veteran, 'government', Communism]]);
     expect(game.unitImprovements.getByUnit(diplomat)).length(0);
+  });
+
+  it("keeps the veteran's yield rules' ids, between the unit table's and the first transport's", (): void => {
+    const ids = unitYield().map((rule) => rule.id()),
+      at = ids.indexOf('civ2-unit:unit/yield/improvement/Veteran/Attack');
+
+    expect(ids.slice(at - 1, at + 3)).to.eql([
+      null,
+      'civ2-unit:unit/yield/improvement/Veteran/Attack',
+      'civ2-unit:unit/yield/improvement/Veteran/Defence',
+      'civ2-unit:unit/yield/capacity/Trireme',
+    ]);
   });
 
   it('adds a share as `score >> 1` adds a half, for every score', (): void => {

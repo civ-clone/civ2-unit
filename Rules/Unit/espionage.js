@@ -237,7 +237,11 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
                             .filter((playerCity) => playerCity !== city),
                     }
                     : cityRegistry,
-                escaped: (escaped) => makeVeteran(escaped),
+                // Promoted, and its player told which city it reached (civ-clone/web-renderer#1079).
+                escaped: (escaped) => {
+                    makeVeteran(escaped);
+                    engine.emit('unit:escaped', escaped, city, cityRegistry.getByTile(escaped.tile()));
+                },
                 missionCost: 1,
                 odds: (agent, oddsMode) => (0, escape_1.escapeOdds)(oddsMode, veteran(agent)),
                 randomNumberGenerator,
@@ -291,9 +295,17 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
         // Counter-espionage, on a random theft only (base-unit-action-steal-technology asks only then), when there's
         //  something to take.
         new MissionDetected_1.default('civ2-unit:mission-detected/defenders', new Criterion_1.default((unit, city, mission) => mission instanceof StealTechnology_1.default &&
-            theftOf(unit, city, mission) !== null), new Effect_1.default((unit, city) => (0, espionage_1.detected)(unitRegistry
-            .getByTile(city.tile())
-            .filter((defender) => defender !== unit), randomNumberGenerator, unitImprovementRegistry))),
+            theftOf(unit, city, mission) !== null), 
+        // The city's owner is told when one is caught (civ-clone/web-renderer#1079).
+        new Effect_1.default((unit, city) => {
+            const caught = (0, espionage_1.detected)(unitRegistry
+                .getByTile(city.tile())
+                .filter((defender) => defender !== unit), randomNumberGenerator, unitImprovementRegistry);
+            if (caught) {
+                engine.emit('unit:mission-detected', unit, city);
+            }
+            return caught;
+        })),
         // The advance: the one chosen, or the random walk over `@CIVILIZE` (`unit_spy.cpp:352-366`), drawn as the mission
         //  started. With nothing to take, a person's agent loses a move and stays (`:425-431`). The original's preference
         //  for spaceship advances during a space race isn't here: there is no spaceship yet.

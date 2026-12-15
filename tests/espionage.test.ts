@@ -1193,6 +1193,43 @@ describe('second review fixes', function (): void {
     expect(escaped).to.be.above(0);
   });
 
+  it("makes a Spy that escapes after sabotaging a unit a veteran through the game's GrantPromotion rules, for its mission", async (): Promise<void> => {
+    let escaped = 0;
+
+    for (let seed = 1; seed <= 20; seed++) {
+      const { game, enemy, spy, at } = await aboard('person', seed),
+        asked: unknown[][] = [];
+
+      game.rules.register(
+        new GrantPromotion(
+          new Effect((unit: Unit, P: unknown, cause: string): undefined => {
+            asked.push([unit, P, cause]);
+
+            return undefined;
+          })
+        )
+      );
+      new Warrior(null, enemy, at(8, 2), game.rules);
+      find(spy, at(8, 2), 'SabotageUnit')!.perform();
+
+      const veteran = game.unitImprovements
+        .getByUnit(spy)
+        .some((improvement) => improvement instanceof Veteran);
+
+      if (spy.destroyed()) {
+        expect(asked).to.eql([]);
+
+        continue;
+      }
+
+      escaped++;
+      expect(asked).to.deep.equal([[spy, Veteran, 'mission']]);
+      expect(veteran).to.true;
+    }
+
+    expect(escaped).to.be.above(0);
+  });
+
   it('wakes a sleeping defector, and leaves a fortified one fortified (`city.cpp:2271-2274`)', async (): Promise<void> => {
     const { game, player, enemy, at } = await setUp(),
       city = addCity(game, enemy, at(2, 1), 'Target'),

@@ -6,6 +6,7 @@ const TileImprovements_1 = require("@civ-clone/civ2-world/TileImprovements");
 const CityImprovementRegistry_1 = require("@civ-clone/core-city-improvement/CityImprovementRegistry");
 const CityRegistry_1 = require("@civ-clone/core-city/CityRegistry");
 const LandMassRegistry_1 = require("@civ-clone/core-world/LandMassRegistry");
+const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
 const TileImprovementRegistry_1 = require("@civ-clone/core-tile-improvement/TileImprovementRegistry");
 const UnitImprovementRegistry_1 = require("@civ-clone/core-unit-improvement/UnitImprovementRegistry");
 const UnitRegistry_1 = require("@civ-clone/core-unit/UnitRegistry");
@@ -65,7 +66,7 @@ exports.FORTRESS_REST_STEPS = 2;
  * - a damaged land unit or ship has its moves cut in proportion to its hit points, in thirds of a move rounded up to a
  *   whole move, at least 1 on land and 2 at sea; aircraft aren't slowed.
  */
-const getRules = ({ cityImprovementRegistry = CityImprovementRegistry_1.instance, cityRegistry = CityRegistry_1.instance, landMassRegistry = LandMassRegistry_1.instance, tileImprovementRegistry = TileImprovementRegistry_1.instance, unitImprovementRegistry = UnitImprovementRegistry_1.instance, unitRegistry = UnitRegistry_1.instance, } = {}) => {
+const getRules = ({ cityImprovementRegistry = CityImprovementRegistry_1.instance, cityRegistry = CityRegistry_1.instance, landMassRegistry = LandMassRegistry_1.instance, ruleRegistry = RuleRegistry_1.instance, tileImprovementRegistry = TileImprovementRegistry_1.instance, unitImprovementRegistry = UnitImprovementRegistry_1.instance, unitRegistry = UnitRegistry_1.instance, } = {}) => {
     const hasImprovement = (tile, Improvement) => tileImprovementRegistry
         .getByTile(tile)
         .some((improvement) => improvement instanceof Improvement), cityHas = (city, Improvement) => cityImprovementRegistry
@@ -78,6 +79,7 @@ const getRules = ({ cityImprovementRegistry = CityImprovementRegistry_1.instance
         ...(0, healingRules_1.default)({
             cityRegistry,
             landMassRegistry,
+            ruleRegistry,
             unitImprovementRegistry,
             unitRegistry,
         }, {

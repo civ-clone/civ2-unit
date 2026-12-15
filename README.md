@@ -26,7 +26,9 @@ the lifecycle rules and the action table.
   promotions always add (`lib/promotionDefence`: each enabled unit `Yield` rule described as a `promotion_yield` on
   `Defence`), truncated, so a veteran's is `score >> 1` as before. A set takes its place by answering
   `DefenderPromotionShare` (civ2-enhanced counts promotions whose defence depends on the battle too); this package
-  registers none.
+  registers none. The share is found by the description alone, so a set that replaces
+  `civ2-unit:unit/yield/improvement/Veteran/Defence` keeps it described as a `promotion_yield` on `Defence` (as
+  `veteranRules` describes it), or a veteran's half is dropped from the choice of defender.
 - **After a battle:** the winner may become a veteran (base-unit-veteran-promotion, at the strengths fought at; never a
   missile; Sun Tzu's War Academy is civ2-wonder's); a defender's stack survives it in a city, on a Fortress or on an
   Airbase; a city that loses a defender shrinks, unless it has City Walls (or its owner the Great Wall), the attacker

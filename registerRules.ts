@@ -19,6 +19,8 @@ import { Requirement } from '@civ-clone/core-requirement/Requirement';
 import RuleSet from '@civ-clone/core-rule/RuleSet';
 import { SneakAttack, SneakMove, SneakPillage } from './Actions';
 import Unit from '@civ-clone/core-unit/Unit';
+import UnitImprovement from '@civ-clone/core-unit-improvement/UnitImprovement';
+import { revokePromotions } from '@civ-clone/core-unit-promotion/promotions';
 import InciteRevolt from '@civ-clone/base-unit-action-incite-revolt/InciteRevolt';
 import Player from '@civ-clone/core-player/Player';
 import SubvertCity from '@civ-clone/base-unit-action-incite-revolt/SubvertCity';
@@ -230,7 +232,19 @@ export const register = (game: Game): void => {
         (from, to): number => from.distanceFrom(to),
         game.cities
       ),
-      lostWithCity: [Veteran],
+      // Settlers that outlive their city lose their veteran's status through core-unit-promotion's `revokePromotions`,
+      //  as civ1-unit's do, so `PromotionsRevoked` rules hear of it. The filter takes the Veteran itself and answers
+      //  `false`, so base-unit-build has nothing left to take.
+      lostWithCity: (improvement: UnitImprovement, unit: Unit): boolean => {
+        if (improvement instanceof Veteran) {
+          revokePromotions(unit, Veteran, {
+            ruleRegistry: game.rules,
+            unitImprovementRegistry: game.unitImprovements,
+          });
+        }
+
+        return false;
+      },
       // Units in or beside a city incited to revolt go with it (`city_incite_transfer`, `city.cpp:2252-2275`).
       defectingCauses: [InciteRevolt, SubvertCity],
     }
@@ -434,6 +448,7 @@ export const register = (game: Game): void => {
       cityImprovementRegistry: game.cityImprovements,
       cityRegistry: game.cities,
       landMassRegistry: game.landMasses,
+      ruleRegistry: game.rules,
       tileImprovementRegistry: game.tileImprovements,
       unitImprovementRegistry: game.unitImprovements,
       unitRegistry: game.units,

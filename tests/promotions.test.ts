@@ -1,12 +1,21 @@
-import { Tank as Armor, Diplomat, Musketman as Musketeers } from '../Units';
+import {
+  Tank as Armor,
+  Diplomat,
+  Musketman as Musketeers,
+  Settlers,
+} from '../Units';
 import {
   DefenderPromotionShare,
+  promotionDefenceDescriptionsOf,
+  unconditionalPromotionDefence,
   withPromotionDefence,
 } from '../lib/promotionDefence';
 import { LAND, units } from '../data/units';
 import { STRENGTH_SCALE, defenderScore } from '../Rules/Unit/combat';
 import { addCity, setUp } from './lib/game';
+import BuildingComplete from '@civ-clone/core-city-build/Rules/BulidingComplete';
 import Communism from '@civ-clone/base-government-communism/Communism';
+import { Defence } from '@civ-clone/core-unit/Yields';
 import DefenceBonusVsMounted from '@civ-clone/base-unit-trait-defence-bonus-vs-mounted/DefenceBonusVsMounted';
 import Effect from '@civ-clone/core-rule/Effect';
 import Fortified from '@civ-clone/base-unit-improvement-fortified/UnitImprovements/Fortified';
@@ -14,6 +23,7 @@ import { GrantPromotion } from '@civ-clone/core-unit-promotion/Rules/GrantPromot
 import { Grassland, Hills, Ocean } from '@civ-clone/civ2-world/Terrains';
 import Player from '@civ-clone/core-player/Player';
 import PlayerGovernment from '@civ-clone/core-government/PlayerGovernment';
+import PromotionsRevoked from '@civ-clone/core-unit-promotion/Rules/PromotionsRevoked';
 import Unit from '@civ-clone/core-unit/Unit';
 import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
 import { defenceMultipliers } from '../Rules/Unit/strength';
@@ -190,5 +200,63 @@ describe('promotions', function (): void {
 
     // Musketeers 3 × 8 = 24 on grassland, doubled.
     expect(score(attacker, musketeers)).to.equal(48);
+  });
+
+  // The defender's score finds a veteran's share by the rule's description alone (#28): replacing this rule with one
+  //  not described as a `promotion_yield` on `Defence` would drop the ×1.5 from the choice of defender.
+  it("finds a veteran's defence share in the choice of defender by its yield rule's description", async (): Promise<void> => {
+    const { game, enemy, at } = await setUp(),
+      rule = game.rules.getById(
+        'civ2-unit:unit/yield/improvement/Veteran/Defence'
+      )!,
+      musketeers = new Musketeers(null, enemy, at(2, 1), game.rules),
+      share = unconditionalPromotionDefence({
+        ruleRegistry: game.rules,
+        unitImprovementRegistry: game.unitImprovements,
+      });
+
+    expect(
+      promotionDefenceDescriptionsOf(rule, 'promotion_yield').map(
+        ({ subject, yield: Yield, value }) => [subject, Yield, value]
+      )
+    ).to.eql([[Veteran, Defence, 0.5]]);
+
+    game.unitImprovements.register(new Veteran(musketeers));
+
+    expect(share(musketeers, musketeers)).to.equal(0.5);
+
+    rule.disable();
+
+    expect(share(musketeers, musketeers)).to.equal(0);
+  });
+
+  it('takes a veteran status from Settlers that outlive their city through revokePromotions', async (): Promise<void> => {
+    const { game, player, at } = await setUp(),
+      home = addCity(game, player, at(2, 2), 'Home'),
+      other = addCity(game, player, at(2, 8), 'Other'),
+      settlers = new Settlers(home, player, at(2, 2), game.rules),
+      veteran = new Veteran(settlers),
+      revoked: unknown[][] = [];
+
+    game.unitImprovements.register(veteran);
+    game.rules.register(
+      new PromotionsRevoked(
+        new Effect(
+          (unit: Unit, promotions: unknown[], everything: boolean): void => {
+            revoked.push([unit, promotions, everything]);
+          }
+        )
+      )
+    );
+
+    const shrink = game.rules.getById(
+      'civ2-unit:city/building-complete/settlers-shrink-city'
+    ) as BuildingComplete;
+
+    shrink.process(game.cityBuilds.getByCity(home), settlers);
+
+    expect(settlers.city()).to.equal(other);
+    expect(game.unitImprovements.getByUnit(settlers)).to.eql([]);
+    expect(revoked).to.eql([[settlers, [veteran], false]]);
   });
 });

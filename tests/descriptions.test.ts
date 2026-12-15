@@ -55,7 +55,9 @@ import Barracks from '@civ-clone/base-city-improvement-barracks/Barracks';
 import CityWalls from '@civ-clone/base-city-improvement-citywalls/CityWalls';
 import Courthouse from '@civ-clone/base-city-improvement-courthouse/Courthouse';
 import Detonates from '@civ-clone/base-unit-trait-detonates/Detonates';
-import { EffectDescription } from '@civ-clone/core-rule/Description';
+import Description, {
+  EffectDescription,
+} from '@civ-clone/core-rule/Description';
 import { Game } from '@civ-clone/core-game/Game';
 import { Grassland } from '@civ-clone/civ2-world/Terrains';
 import GreatWall from '@civ-clone/base-wonder-great-wall/GreatWall';
@@ -107,6 +109,7 @@ import { instance as pendingEffectRegistryInstance } from '@civ-clone/core-pendi
 import { setUp } from './lib/game';
 import workRate, { ENGINEER_WORK_RATE } from '../Rules/Unit/workRate';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
+import { hasHealing } from '@civ-clone/core-unit-promotion/capabilities';
 import { Ocean } from '@civ-clone/civ2-world/Terrains';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import { terrainJobTurns } from '@civ-clone/base-terrain-properties/lib/jobTurns';
@@ -214,6 +217,8 @@ describe('descriptions', (): void => {
       PortFacility,
     ]);
     expect(rule.descriptions()).to.eql([
+      // base-unit-healing's own, kept (#30): the game heals its units.
+      { type: 'heals_units' },
       { type: 'heals', subject: Barracks, unit: Land },
       { type: 'heals', subject: Airport, unit: Air },
       { type: 'heals', subject: PortFacility, unit: Naval },
@@ -236,6 +241,14 @@ describe('descriptions', (): void => {
     expect(rules.map((rule) => rule.id())).to.include(
       'civ2-unit:unit/moved/healing'
     );
+  });
+
+  it("so a game with Civ2's healing heals its units, as core-unit-promotion asks (#30)", (): void => {
+    const rules = new RuleRegistry();
+
+    rules.register(...healing());
+
+    expect(hasHealing({ rules } as never)).to.true;
   });
 
   it('the Airport airlifts land units, said by the airlift rule in its place', (): void => {
@@ -1047,6 +1060,21 @@ describe('descriptions', (): void => {
           'civ2-unit:unit/action/paradrop',
           { type: 'paradrop_from', subject: Airbase },
         ],
+      ]);
+    });
+
+    it('a rule re-described keeps what it already said of itself, before what it is given (#30)', (): void => {
+      const inner = new Rule(
+        'test:rule',
+        new Description({ type: 'heals_units' })
+      );
+
+      expect(
+        describedRule(inner, sparesStackDescription()).descriptions()
+      ).to.eql([
+        { type: 'heals_units' },
+        { type: 'spares_stack', subject: Fortress },
+        { type: 'spares_stack', subject: Airbase },
       ]);
     });
 

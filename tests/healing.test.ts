@@ -17,6 +17,8 @@ import { Refuel } from '@civ-clone/base-unit-fuel/lib/Rules';
 import Move from '@civ-clone/base-unit-action-move/Move';
 import MovedThisTurn from '@civ-clone/base-unit-healing/lib/MovedThisTurn';
 import Player from '@civ-clone/core-player/Player';
+import Promotion from '@civ-clone/core-unit-promotion/Promotion';
+import { promotionHeal } from '@civ-clone/core-unit-promotion/effects';
 import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -71,6 +73,32 @@ describe('healing (`civ_heal_units`)', function (): void {
     expect(
       [open, fortress, nearlyWell].map((unit) => unit.damage())
     ).to.deep.equal([8, 6, 0]);
+  });
+
+  it("adds a promotion's healing, read from the game's own rules", async (): Promise<void> => {
+    class Medic extends Promotion {}
+
+    const { game, player, at } = await setUp(),
+      // Musketeers: 20 hit points, a step is 2.
+      musketeers = damaged(
+        new Musketeers(null, player, at(1, 1), game.rules),
+        10
+      );
+
+    game.unitImprovements.register(new Medic(musketeers));
+    game.rules.register(
+      promotionHeal(
+        { Promotion: Medic, steps: 1 },
+        {
+          unitImprovementRegistry: game.unitImprovements,
+          unitRegistry: game.units,
+        }
+      )
+    );
+    heal(game, player);
+
+    // A step resting, and one from the promotion.
+    expect(musketeers.damage()).to.equal(6);
   });
 
   it('heals a land unit within 3 of its city a step more, or 2 with Barracks, and twice as much in it', async (): Promise<void> => {

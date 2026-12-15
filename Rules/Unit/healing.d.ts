@@ -1,6 +1,7 @@
 import { CityImprovementRegistry } from '@civ-clone/core-city-improvement/CityImprovementRegistry';
 import { CityRegistry } from '@civ-clone/core-city/CityRegistry';
 import { LandMassRegistry } from '@civ-clone/core-world/LandMassRegistry';
+import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import { TileImprovementRegistry } from '@civ-clone/core-tile-improvement/TileImprovementRegistry';
 import { UnitImprovementRegistry } from '@civ-clone/core-unit-improvement/UnitImprovementRegistry';
 import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
@@ -27,6 +28,8 @@ export interface HealingDependencies {
   cityImprovementRegistry?: CityImprovementRegistry;
   cityRegistry?: CityRegistry;
   landMassRegistry?: LandMassRegistry;
+  /** The rules a promotion's healing (core-unit-promotion's `PromotionHealing`, a Medic's) is read from. */
+  ruleRegistry?: RuleRegistry;
   tileImprovementRegistry?: TileImprovementRegistry;
   unitImprovementRegistry?: UnitImprovementRegistry;
   unitRegistry?: UnitRegistry;
@@ -51,6 +54,7 @@ export declare const getRules: ({
   cityImprovementRegistry,
   cityRegistry,
   landMassRegistry,
+  ruleRegistry,
   tileImprovementRegistry,
   unitImprovementRegistry,
   unitRegistry,

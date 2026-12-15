@@ -17,6 +17,7 @@ const Move_1 = require("@civ-clone/base-unit-action-move/Move");
 const RuleSets_1 = require("./RuleSets");
 const RuleSet_1 = require("@civ-clone/core-rule/RuleSet");
 const Actions_1 = require("./Actions");
+const promotions_1 = require("@civ-clone/core-unit-promotion/promotions");
 const InciteRevolt_1 = require("@civ-clone/base-unit-action-incite-revolt/InciteRevolt");
 const SubvertCity_1 = require("@civ-clone/base-unit-action-incite-revolt/SubvertCity");
 const dependenciesOf_1 = require("@civ-clone/civ2-diplomacy/lib/dependenciesOf");
@@ -163,7 +164,18 @@ const register = (game) => {
     }, {
         defenders: exports.defenders,
         homeCity: (0, homeCity_1.default)((from, to) => from.distanceFrom(to), game.cities),
-        lostWithCity: [Veteran_1.default],
+        // Settlers that outlive their city lose their veteran's status through core-unit-promotion's `revokePromotions`,
+        //  as civ1-unit's do, so `PromotionsRevoked` rules hear of it. The filter takes the Veteran itself and answers
+        //  `false`, so base-unit-build has nothing left to take.
+        lostWithCity: (improvement, unit) => {
+            if (improvement instanceof Veteran_1.default) {
+                (0, promotions_1.revokePromotions)(unit, Veteran_1.default, {
+                    ruleRegistry: game.rules,
+                    unitImprovementRegistry: game.unitImprovements,
+                });
+            }
+            return false;
+        },
         // Units in or beside a city incited to revolt go with it (`city_incite_transfer`, `city.cpp:2252-2275`).
         defectingCauses: [InciteRevolt_1.default, SubvertCity_1.default],
     });
@@ -315,6 +327,7 @@ const register = (game) => {
         cityImprovementRegistry: game.cityImprovements,
         cityRegistry: game.cities,
         landMassRegistry: game.landMasses,
+        ruleRegistry: game.rules,
         tileImprovementRegistry: game.tileImprovements,
         unitImprovementRegistry: game.unitImprovements,
         unitRegistry: game.units,

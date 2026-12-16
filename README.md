@@ -34,7 +34,7 @@ the lifecycle rules and the action table.
   Airbase; a city that loses a defender shrinks, unless it has City Walls (or its owner the Great Wall), the attacker
   fought from the sea, or it is a human's city on Chieftain. Aircraft with a range other than 1 (bombers, helicopters)
   end their turn after a win (`AttackEndsTurn`).
-- **Limits:** whatever reaches a square may attack it (a land unit on land, a submarine only at sea), except that
+- **Limits:** whatever reaches a square may attack it (a land unit on land, and from a ship only Marines; a submarine only at sea), except that
   outside a city or airbase a stack with a bomber can only be attacked by fighters, unless a carrier is with it; a
   land unit or a helicopter takes an empty city, a ship or other aircraft doesn't.
 - **A city that loses a defender** loses one citizen, by this package's rule alone (civ2-city has none of its own).
@@ -195,7 +195,6 @@ From OpenCiv2 `src/auto/unit_spy.cpp` and `unit_caravan_enter_city` (`unit.cpp:3
 - A homeless Caravan whose nearest city is the one it's entering: the original sets up a route from that city to
   itself; here no route is offered there.
 - A computer Caravan's refusals at a ferry port (`CITYF_AI_FERRY_PORT`) or a city not its goto target: the AI's to make.
-- A theft's preference for spaceship advances in a space race: there is no spaceship yet.
 - An airlift's risk counts players not at peace, where the original asks for war, and a human isn't asked to confirm a
   risky airlift first.
 

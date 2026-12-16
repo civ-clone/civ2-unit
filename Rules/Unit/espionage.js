@@ -20,6 +20,7 @@ const UnitRegistry_1 = require("@civ-clone/core-unit/UnitRegistry");
 const espionage_1 = require("../../lib/espionage");
 const missionRecords_1 = require("../../lib/missionRecords");
 const stealAdvance_1 = require("@civ-clone/base-unit-action-steal-technology/lib/stealAdvance");
+const spaceRaceTheft_1 = require("../../lib/spaceRaceTheft");
 const AdvanceStolen_1 = require("@civ-clone/base-unit-action-steal-technology/AdvanceStolen");
 const AgentSurvives_1 = require("@civ-clone/base-unit-agent/Rules/AgentSurvives");
 const CitySabotaged_1 = require("@civ-clone/base-unit-action-industrial-sabotage/Rules/CitySabotaged");
@@ -134,9 +135,12 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
     }, 
     // The advance a theft takes and the building a random sabotage takes, each walked from a slot drawn as the mission
     //  starts, before any caught check or detection and whatever comes of them (`unit_spy.cpp:352-366`, `:459-468`).
-    theft = new WeakMap(), sabotage = new WeakMap(), theftOf = (unit, city, mission) => theft.has(mission)
+    theft = new WeakMap(), sabotage = new WeakMap(), theftAtRandom = (thief, victim) => (0, spaceRaceTheft_1.default)(thief, victim, randomNumberGenerator, {
+        diplomacy,
+        playerResearchRegistry,
+    }), theftOf = (unit, city, mission) => theft.has(mission)
         ? theft.get(mission)
-        : (0, stealAdvance_1.firstStealableAdvance)(unit.player(), city.player(), espionage_1.theftOrder, randomNumberGenerator, { playerResearchRegistry }), 
+        : theftAtRandom(unit.player(), city.player()), 
     // Whether a planted device's Spy was a veteran, read before the blast destroys it.
     plantedByVeteran = new WeakMap(), makeVeteran = (unit) => {
         if (!(0, promotions_1.hasPromotion)(unit, Veteran_1.default, { unitImprovementRegistry })) {
@@ -188,7 +192,7 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
         new MissionMode_1.default('civ2-unit:mission-mode/draw-target', new Criterion_1.default((unit, mission) => is(mission, StealTechnology_1.default, IndustrialSabotage_1.default)), new Effect_1.default((unit, mission) => {
             const city = cityOf(mission);
             if (mission instanceof StealTechnology_1.default) {
-                theft.set(mission, (0, stealAdvance_1.firstStealableAdvance)(unit.player(), city.player(), espionage_1.theftOrder, randomNumberGenerator, { playerResearchRegistry }));
+                theft.set(mission, theftAtRandom(unit.player(), city.player()));
             }
             else {
                 sabotage.set(mission, (0, espionage_1.randomSabotageTarget)((Type) => has(city, Type), randomNumberGenerator));
@@ -311,11 +315,11 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
             return caught;
         })),
         // The advance: the one chosen, or the random walk over `@CIVILIZE` (`unit_spy.cpp:352-366`), drawn as the mission
-        //  started. With nothing to take, a person's agent loses a move and stays (`:425-431`). The original's preference
-        //  for spaceship advances during a space race isn't here: there is no spaceship yet.
+        //  started. With nothing to take, a person's agent loses a move and stays (`:425-431`). In a space race the walk
+        //  looks for the spaceship's advances (`lib/spaceRaceTheft`).
         new TechnologyStolen_1.default('civ2-unit:technology-stolen/steal', new Effect_1.default((unit, city, action) => {
             const thief = unit.player(), victim = city.player(), chosen = action === null || action === void 0 ? void 0 : action.chosenTarget(), AdvanceType = chosen !== null && chosen !== void 0 ? chosen : (action === undefined
-                ? (0, stealAdvance_1.firstStealableAdvance)(thief, victim, espionage_1.theftOrder, randomNumberGenerator, { playerResearchRegistry })
+                ? theftAtRandom(thief, victim)
                 : theftOf(unit, city, action));
             if (AdvanceType === null) {
                 if (human(thief)) {

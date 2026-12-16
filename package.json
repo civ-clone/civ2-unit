@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@civ-clone/base-diplomacy-declaration-alliance": "^0.1.0",
+    "@civ-clone/base-wonder-apolloprogram": "^0.1.1",
     "@civ-clone/base-wonder-marcopolosembassy": "^0.1.0",
     "@civ-clone/civ2-asset-extractor": "github:civ-clone/civ2-asset-extractor",
     "@civ-clone/core-ai-client": "^0.1.0",

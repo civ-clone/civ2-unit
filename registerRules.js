@@ -277,6 +277,7 @@ const register = (game) => {
         clientRegistry: game.clients,
         diplomacy: (0, dependenciesOf_1.default)(game),
         engine: game.engine,
+        gameDifficultyRegistry: game.difficulty,
         interactionRegistry: game.interactions,
         pendingEffectRegistry: game.pendingEffects,
         playerGovernmentRegistry: game.playerGovernments,
@@ -288,6 +289,7 @@ const register = (game) => {
         turn: game.turn,
         unitImprovementRegistry: game.unitImprovements,
         unitRegistry: game.units,
+        wonderRegistry: game.wonders,
         inciterBecomesFounder: (city, inciter) => (0, incited_1.inciterBecomesFounder)(city, inciter, {
             pendingEffectRegistry: game.pendingEffects,
             turn: game.turn,

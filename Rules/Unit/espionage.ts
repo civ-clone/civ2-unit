@@ -75,7 +75,6 @@ import {
   isVeteran,
   randomSabotageTarget,
   sabotagesProduction,
-  theftOrder,
 } from '../../lib/espionage';
 import {
   addSubversions,
@@ -84,9 +83,17 @@ import {
   markInvestigated,
 } from '../../lib/missionRecords';
 import stealAdvance, {
-  firstStealableAdvance,
   stealableAdvances,
 } from '@civ-clone/base-unit-action-steal-technology/lib/stealAdvance';
+import {
+  GameDifficultyRegistry,
+  instance as gameDifficultyRegistryInstance,
+} from '@civ-clone/core-difficulty/GameDifficultyRegistry';
+import {
+  WonderRegistry,
+  instance as wonderRegistryInstance,
+} from '@civ-clone/core-wonder/WonderRegistry';
+import randomTheft from '../../lib/spaceRaceTheft';
 import Action from '@civ-clone/core-unit/Action';
 import AdvanceStolen from '@civ-clone/base-unit-action-steal-technology/AdvanceStolen';
 import AgentSurvives from '@civ-clone/base-unit-agent/Rules/AgentSurvives';
@@ -170,6 +177,7 @@ export interface EspionageDependencies {
   // civ2-diplomacy's dependencies (`dependenciesOf(game)`), for `nuclearDeviceDiscovered`.
   diplomacy?: Dependencies;
   engine?: Engine;
+  gameDifficultyRegistry?: GameDifficultyRegistry;
   interactionRegistry?: InteractionRegistry;
   pendingEffectRegistry?: PendingEffectRegistry;
   playerGovernmentRegistry?: PlayerGovernmentRegistry;
@@ -181,6 +189,7 @@ export interface EspionageDependencies {
   turn?: Turn;
   unitImprovementRegistry?: UnitImprovementRegistry;
   unitRegistry?: UnitRegistry;
+  wonderRegistry?: WonderRegistry;
   /** What else paying the doubled price does to the city, just before it changes hands (civ2-city: its founder). */
   inciterBecomesFounder?: (city: City, inciter: Player) => void;
 }
@@ -236,6 +245,7 @@ export const getRules = ({
   clientRegistry = clientRegistryInstance,
   diplomacy,
   engine = engineInstance,
+  gameDifficultyRegistry = gameDifficultyRegistryInstance,
   interactionRegistry = interactionRegistryInstance,
   pendingEffectRegistry = pendingEffectRegistryInstance,
   playerGovernmentRegistry = playerGovernmentRegistryInstance,
@@ -247,6 +257,7 @@ export const getRules = ({
   turn = turnInstance,
   unitImprovementRegistry = unitImprovementRegistryInstance,
   unitRegistry = unitRegistryInstance,
+  wonderRegistry = wonderRegistryInstance,
   inciterBecomesFounder = (): void => {},
 }: EspionageDependencies = {}): (
   | MissionMode
@@ -305,6 +316,14 @@ export const getRules = ({
     //  starts, before any caught check or detection and whatever comes of them (`unit_spy.cpp:352-366`, `:459-468`).
     theft = new WeakMap<Action, typeof Advance | null>(),
     sabotage = new WeakMap<Action, typeof CityImprovement | null>(),
+    theftAtRandom = (thief: Player, victim: Player): typeof Advance | null =>
+      randomTheft(thief, victim, randomNumberGenerator, {
+        cityImprovementRegistry,
+        clientRegistry,
+        gameDifficultyRegistry,
+        playerResearchRegistry,
+        wonderRegistry,
+      }),
     theftOf = (
       unit: Unit,
       city: City,
@@ -312,13 +331,7 @@ export const getRules = ({
     ): typeof Advance | null =>
       theft.has(mission)
         ? theft.get(mission)!
-        : firstStealableAdvance(
-            unit.player(),
-            city.player(),
-            theftOrder,
-            randomNumberGenerator,
-            { playerResearchRegistry }
-          ),
+        : theftAtRandom(unit.player(), city.player()),
     // Whether a planted device's Spy was a veteran, read before the blast destroys it.
     plantedByVeteran = new WeakMap<Action, boolean>(),
     makeVeteran = (unit: Unit): void => {
@@ -400,16 +413,7 @@ export const getRules = ({
         const city = cityOf(mission);
 
         if (mission instanceof StealTechnology) {
-          theft.set(
-            mission,
-            firstStealableAdvance(
-              unit.player(),
-              city.player(),
-              theftOrder,
-              randomNumberGenerator,
-              { playerResearchRegistry }
-            )
-          );
+          theft.set(mission, theftAtRandom(unit.player(), city.player()));
         } else {
           sabotage.set(
             mission,
@@ -661,8 +665,8 @@ export const getRules = ({
     ),
 
     // The advance: the one chosen, or the random walk over `@CIVILIZE` (`unit_spy.cpp:352-366`), drawn as the mission
-    //  started. With nothing to take, a person's agent loses a move and stays (`:425-431`). The original's preference
-    //  for spaceship advances during a space race isn't here: there is no spaceship yet.
+    //  started. With nothing to take, a person's agent loses a move and stays (`:425-431`). In a space race the walk
+    //  looks for the spaceship's advances (`lib/spaceRaceTheft`).
     new TechnologyStolen(
       'civ2-unit:technology-stolen/steal',
       new Effect(
@@ -673,13 +677,7 @@ export const getRules = ({
             AdvanceType =
               chosen ??
               (action === undefined
-                ? firstStealableAdvance(
-                    thief,
-                    victim,
-                    theftOrder,
-                    randomNumberGenerator,
-                    { playerResearchRegistry }
-                  )
+                ? theftAtRandom(thief, victim)
                 : theftOf(unit, city, action as unknown as Action));
 
           if (AdvanceType === null) {

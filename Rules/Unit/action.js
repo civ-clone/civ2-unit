@@ -66,6 +66,7 @@ const transport_1 = require("@civ-clone/base-unit-action-rules/lib/criteria/tran
 const treatyPartner_1 = require("@civ-clone/base-unit-lifecycle/lib/treatyPartner");
 const routeOrders_1 = require("../../lib/routeOrders");
 const zoneOfControl_1 = require("@civ-clone/base-zone-of-control/lib/zoneOfControl");
+const Amphibious_1 = require("@civ-clone/base-unit-trait-amphibious/Amphibious");
 const Submerged_1 = require("@civ-clone/base-unit-trait-submerged/Submerged");
 const Interceptor_1 = require("@civ-clone/base-unit-trait-interceptor/Interceptor");
 const Paradrop_1 = require("@civ-clone/base-unit-trait-paradrop/Paradrop");
@@ -216,16 +217,17 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
     // base-unit-action-rules' attack criteria up to its last, Civ1's by-domain test (a land unit only against a city
     //  or a land unit, an aircraft against an air-only stack only if it's an interceptor), which Civ2 doesn't have
     //  (`unit_move_dir_attack_unit`): what reaches a square may attack it, a land unit on land, a submarine only at
-    //  sea, and any aircraft, but for `bomberCover`.
+    //  sea, and any aircraft, but for `bomberCover`. From a ship only Marines may (`UTYPE_AMPHIBIOUS`): any land unit
+    //  may still step ashore, or into an empty city (`capture-city`).
     attackCriteria = [
         ...(0, exports.withoutDomainTest)((0, attack_1.attackCriteria)({ cityRegistry, unitRegistry })),
-        new Criterion_1.default((unit, to) => {
+        new Criterion_1.default((unit, to, from = unit.tile()) => {
             const row = rowOf(unit);
             if (row === undefined || row[1] === units_1.AIR) {
                 return true;
             }
             if (row[1] === units_1.LAND) {
-                return to.isLand();
+                return to.isLand() && (from.isLand() || unit.hasTrait(Amphibious_1.default));
             }
             return !unit.hasTrait(Submerged_1.default) || to.isWater();
         }),

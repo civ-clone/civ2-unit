@@ -27,7 +27,9 @@ import AdvanceStolen from '@civ-clone/base-unit-action-steal-technology/AdvanceS
 import Alphabet from '@civ-clone/base-science-advance-alphabet/Alphabet';
 import BronzeWorking from '@civ-clone/base-science-advance-bronzeworking/BronzeWorking';
 import Ceasefire from '@civ-clone/base-diplomacy-declaration-ceasefire/Ceasefire';
+import ApolloProgram from '@civ-clone/base-wonder-apolloprogram/ApolloProgram';
 import City from '@civ-clone/core-city/City';
+import Plastics from '@civ-clone/base-science-advance-plastics/Plastics';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import CityWalls from '@civ-clone/base-city-improvement-citywalls/CityWalls';
 import Client from '@civ-clone/core-client/Client';
@@ -116,6 +118,7 @@ const person = (game: Game, player: Player): void =>
       clientRegistry: game.clients,
       diplomacy: dependenciesOf(game),
       engine: game.engine,
+      gameDifficultyRegistry: game.difficulty,
       interactionRegistry: game.interactions,
       pendingEffectRegistry: game.pendingEffects,
       playerGovernmentRegistry: game.playerGovernments,
@@ -127,6 +130,7 @@ const person = (game: Game, player: Player): void =>
       turn: game.turn,
       unitImprovementRegistry: game.unitImprovements,
       unitRegistry: game.units,
+      wonderRegistry: game.wonders,
     }).forEach((rule) => game.rules.replace(rule.id()!, rule)),
   find = (unit: Unit, to: Tile, name: string): UnitAction | undefined =>
     unit
@@ -345,6 +349,27 @@ describe('missions', function (): void {
             (interaction as unknown as AdvanceStolen).city() === city
         )
     ).length(2);
+  });
+
+  it("takes a spaceship's advance in a space race, through the game's rules (civ-clone/web-renderer#1130)", async (): Promise<void> => {
+    const { game, player, enemy, unit, at } = await mission(Diplomat),
+      research = game.playerResearch.getByPlayer(enemy);
+
+    [Alphabet, BronzeWorking, Plastics].forEach((AdvanceType) =>
+      research.addAdvance(AdvanceType)
+    );
+    game.cityImprovements.register(
+      new ApolloProgram(addCity(game, enemy, at(8, 8), 'Apollo'), game.rules)
+    );
+    find(unit, at(2, 1), 'StealTechnology')!.perform();
+
+    const learnt = game.playerResearch.getByPlayer(player);
+
+    expect(
+      [Alphabet, BronzeWorking, Plastics].map((AdvanceType) =>
+        learnt.completed(AdvanceType)
+      )
+    ).to.deep.equal([false, false, true]);
   });
 
   it("makes an escaped Spy a veteran through the game's GrantPromotion rules, for its mission", async (): Promise<void> => {

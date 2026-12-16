@@ -4,6 +4,7 @@ import {
   Plastics,
   Pottery,
   SpaceFlight,
+  Superconductor,
   Writing,
 } from '@civ-clone/civ2-science/Advances';
 import { Prince, Warlord } from '@civ-clone/civ2-difficulty/Difficulties';
@@ -91,7 +92,7 @@ describe('a random theft in a space race', (): void => {
   });
 
   it("walks on to one of the spaceship's advances, or Fusion Power, only while a race is on", (): void => {
-    for (const Wanted of [SpaceFlight, Plastics, FusionPower]) {
+    for (const Wanted of [SpaceFlight, Plastics, Superconductor, FusionPower]) {
       const { computer, dependencies, game, learn, person } = setUp(),
         { draw, draws } = from(Alphabet);
 

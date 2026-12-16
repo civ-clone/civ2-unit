@@ -7,10 +7,7 @@ import {
   Writing,
 } from '@civ-clone/civ2-science/Advances';
 import { Prince, Warlord } from '@civ-clone/civ2-difficulty/Difficulties';
-import randomTheft, {
-  TheftDependencies,
-  spaceRaceActive,
-} from '../lib/spaceRaceTheft';
+import randomTheft, { TheftDependencies } from '../lib/spaceRaceTheft';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
 import Advance from '@civ-clone/core-science/Advance';
 import ApolloProgram from '@civ-clone/base-wonder-apolloprogram/ApolloProgram';
@@ -19,6 +16,7 @@ import Client from '@civ-clone/core-client/Client';
 import { Game } from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
+import dependenciesOf from '@civ-clone/civ2-diplomacy/lib/dependenciesOf';
 import { expect } from 'chai';
 import { theftOrder } from '../lib/espionage';
 
@@ -29,11 +27,8 @@ describe('a random theft in a space race', (): void => {
         person = new Player(game.rules),
         computer = new Player(game.rules),
         dependencies: TheftDependencies = {
-          cityImprovementRegistry: game.cityImprovements,
-          clientRegistry: game.clients,
-          gameDifficultyRegistry: game.difficulty,
+          diplomacy: dependenciesOf(game),
           playerResearchRegistry: game.playerResearch,
-          wonderRegistry: game.wonders,
         },
         learn = (player: Player, ...advances: (typeof Advance)[]): void =>
           advances.forEach((AdvanceType) =>
@@ -75,19 +70,24 @@ describe('a random theft in a space race', (): void => {
       return wonder;
     };
 
-  it('is on once anyone has ever built the Apollo Program, or a person knows Space Flight', (): void => {
-    const { computer, dependencies, learn, person } = setUp(),
-      built = setUp();
+  it('is on while a person still in the game knows Space Flight, not one who has left', (): void => {
+    const { computer, dependencies, game, learn, person } = setUp(),
+      survivor = new Player(game.rules);
 
-    expect(spaceRaceActive(dependencies)).to.equal(false);
-    learn(computer, SpaceFlight);
-    expect(spaceRaceActive(dependencies)).to.equal(false);
+    game.clients.register(new AIClient(survivor));
+    game.playerResearch.register(
+      new PlayerResearch(survivor, game.advances, game.rules)
+    );
     learn(person, SpaceFlight);
-    expect(spaceRaceActive(dependencies)).to.equal(true);
+    learn(survivor, SpaceFlight);
+    learn(computer, Alphabet, Plastics);
 
-    // Registered among the improvements only, as one lost with its city is.
-    apollo(built.game);
-    expect(spaceRaceActive(built.dependencies)).to.equal(true);
+    const theft = () =>
+      randomTheft(survivor, computer, from(Alphabet).draw, dependencies);
+
+    expect(theft()).to.equal(Plastics);
+    game.players.unregister(person);
+    expect(theft()).to.equal(Alphabet);
   });
 
   it("walks on to one of the spaceship's advances, or Fusion Power, only while a race is on", (): void => {

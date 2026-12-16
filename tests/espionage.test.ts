@@ -29,7 +29,7 @@ import BronzeWorking from '@civ-clone/base-science-advance-bronzeworking/BronzeW
 import Ceasefire from '@civ-clone/base-diplomacy-declaration-ceasefire/Ceasefire';
 import ApolloProgram from '@civ-clone/base-wonder-apolloprogram/ApolloProgram';
 import City from '@civ-clone/core-city/City';
-import Plastics from '@civ-clone/base-science-advance-plastics/Plastics';
+import { Plastics } from '@civ-clone/civ2-science/Advances';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import CityWalls from '@civ-clone/base-city-improvement-citywalls/CityWalls';
 import Client from '@civ-clone/core-client/Client';
@@ -118,7 +118,6 @@ const person = (game: Game, player: Player): void =>
       clientRegistry: game.clients,
       diplomacy: dependenciesOf(game),
       engine: game.engine,
-      gameDifficultyRegistry: game.difficulty,
       interactionRegistry: game.interactions,
       pendingEffectRegistry: game.pendingEffects,
       playerGovernmentRegistry: game.playerGovernments,
@@ -130,7 +129,6 @@ const person = (game: Game, player: Player): void =>
       turn: game.turn,
       unitImprovementRegistry: game.unitImprovements,
       unitRegistry: game.units,
-      wonderRegistry: game.wonders,
     }).forEach((rule) => game.rules.replace(rule.id()!, rule)),
   find = (unit: Unit, to: Tile, name: string): UnitAction | undefined =>
     unit

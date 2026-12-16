@@ -13,8 +13,6 @@ import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import { Turn } from '@civ-clone/core-turn-based-game/Turn';
 import { UnitImprovementRegistry } from '@civ-clone/core-unit-improvement/UnitImprovementRegistry';
 import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
-import { GameDifficultyRegistry } from '@civ-clone/core-difficulty/GameDifficultyRegistry';
-import { WonderRegistry } from '@civ-clone/core-wonder/WonderRegistry';
 import AgentSurvives from '@civ-clone/base-unit-agent/Rules/AgentSurvives';
 import City from '@civ-clone/core-city/City';
 import CitySabotaged from '@civ-clone/base-unit-action-industrial-sabotage/Rules/CitySabotaged';
@@ -51,7 +49,6 @@ export interface EspionageDependencies {
   clientRegistry?: ClientRegistry;
   diplomacy?: Dependencies;
   engine?: Engine;
-  gameDifficultyRegistry?: GameDifficultyRegistry;
   interactionRegistry?: InteractionRegistry;
   pendingEffectRegistry?: PendingEffectRegistry;
   playerGovernmentRegistry?: PlayerGovernmentRegistry;
@@ -63,7 +60,6 @@ export interface EspionageDependencies {
   turn?: Turn;
   unitImprovementRegistry?: UnitImprovementRegistry;
   unitRegistry?: UnitRegistry;
-  wonderRegistry?: WonderRegistry;
   /** What else paying the doubled price does to the city, just before it changes hands (civ2-city: its founder). */
   inciterBecomesFounder?: (city: City, inciter: Player) => void;
 }
@@ -109,7 +105,6 @@ export declare const getRules: ({
   clientRegistry,
   diplomacy,
   engine,
-  gameDifficultyRegistry,
   interactionRegistry,
   pendingEffectRegistry,
   playerGovernmentRegistry,
@@ -121,7 +116,6 @@ export declare const getRules: ({
   turn,
   unitImprovementRegistry,
   unitRegistry,
-  wonderRegistry,
   inciterBecomesFounder,
 }?: EspionageDependencies) => (
   | MissionMode

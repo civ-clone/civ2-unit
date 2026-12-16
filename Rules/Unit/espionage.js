@@ -20,8 +20,6 @@ const UnitRegistry_1 = require("@civ-clone/core-unit/UnitRegistry");
 const espionage_1 = require("../../lib/espionage");
 const missionRecords_1 = require("../../lib/missionRecords");
 const stealAdvance_1 = require("@civ-clone/base-unit-action-steal-technology/lib/stealAdvance");
-const GameDifficultyRegistry_1 = require("@civ-clone/core-difficulty/GameDifficultyRegistry");
-const WonderRegistry_1 = require("@civ-clone/core-wonder/WonderRegistry");
 const spaceRaceTheft_1 = require("../../lib/spaceRaceTheft");
 const AdvanceStolen_1 = require("@civ-clone/base-unit-action-steal-technology/AdvanceStolen");
 const AgentSurvives_1 = require("@civ-clone/base-unit-agent/Rules/AgentSurvives");
@@ -111,7 +109,7 @@ exports.robbed = robbed;
  *   civ2-diplomacy's `nuclearDeviceDiscovered`; a city incited, paid for and captured with the action as the cause;
  *   a unit bribed and rehomed.
  */
-const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowthRegistry = CityGrowthRegistry_1.instance, cityImprovementRegistry = CityImprovementRegistry_1.instance, cityRegistry = CityRegistry_1.instance, clientRegistry = ClientRegistry_1.instance, diplomacy, engine = Engine_1.instance, gameDifficultyRegistry = GameDifficultyRegistry_1.instance, interactionRegistry = InteractionRegistry_1.instance, pendingEffectRegistry = PendingEffectRegistry_1.instance, playerGovernmentRegistry = PlayerGovernmentRegistry_1.instance, playerResearchRegistry = PlayerResearchRegistry_1.instance, playerTreasuryRegistry = PlayerTreasuryRegistry_1.instance, randomNumberGenerator = core_random_1.instance, ruleRegistry = RuleRegistry_1.instance, transportRegistry = TransportRegistry_1.instance, turn = Turn_1.instance, unitImprovementRegistry = UnitImprovementRegistry_1.instance, unitRegistry = UnitRegistry_1.instance, wonderRegistry = WonderRegistry_1.instance, inciterBecomesFounder = () => { }, } = {}) => {
+const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowthRegistry = CityGrowthRegistry_1.instance, cityImprovementRegistry = CityImprovementRegistry_1.instance, cityRegistry = CityRegistry_1.instance, clientRegistry = ClientRegistry_1.instance, diplomacy, engine = Engine_1.instance, interactionRegistry = InteractionRegistry_1.instance, pendingEffectRegistry = PendingEffectRegistry_1.instance, playerGovernmentRegistry = PlayerGovernmentRegistry_1.instance, playerResearchRegistry = PlayerResearchRegistry_1.instance, playerTreasuryRegistry = PlayerTreasuryRegistry_1.instance, randomNumberGenerator = core_random_1.instance, ruleRegistry = RuleRegistry_1.instance, transportRegistry = TransportRegistry_1.instance, turn = Turn_1.instance, unitImprovementRegistry = UnitImprovementRegistry_1.instance, unitRegistry = UnitRegistry_1.instance, inciterBecomesFounder = () => { }, } = {}) => {
     const veteran = (unit) => (0, espionage_1.isVeteran)(unit, unitImprovementRegistry), human = (player) => (0, isHuman_1.default)(player, clientRegistry), is = (mission, ...types) => types.some((Type) => mission instanceof Type), cityOf = (mission) => mission.city(), has = (city, Improvement) => cityImprovementRegistry
         .getByCity(city)
         .some((improvement) => improvement instanceof Improvement && !improvement.destroyed()), 
@@ -138,11 +136,8 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
     // The advance a theft takes and the building a random sabotage takes, each walked from a slot drawn as the mission
     //  starts, before any caught check or detection and whatever comes of them (`unit_spy.cpp:352-366`, `:459-468`).
     theft = new WeakMap(), sabotage = new WeakMap(), theftAtRandom = (thief, victim) => (0, spaceRaceTheft_1.default)(thief, victim, randomNumberGenerator, {
-        cityImprovementRegistry,
-        clientRegistry,
-        gameDifficultyRegistry,
+        diplomacy,
         playerResearchRegistry,
-        wonderRegistry,
     }), theftOf = (unit, city, mission) => theft.has(mission)
         ? theft.get(mission)
         : theftAtRandom(unit.player(), city.player()), 

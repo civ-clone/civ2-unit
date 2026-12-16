@@ -395,7 +395,6 @@ export const register = (game: Game): void => {
       clientRegistry: game.clients,
       diplomacy: dependenciesOf(game),
       engine: game.engine,
-      gameDifficultyRegistry: game.difficulty,
       interactionRegistry: game.interactions,
       pendingEffectRegistry: game.pendingEffects,
       playerGovernmentRegistry: game.playerGovernments,
@@ -407,7 +406,6 @@ export const register = (game: Game): void => {
       turn: game.turn,
       unitImprovementRegistry: game.unitImprovements,
       unitRegistry: game.units,
-      wonderRegistry: game.wonders,
       inciterBecomesFounder: (city: City, inciter: Player): void =>
         inciterBecomesFounder(city, inciter, {
           pendingEffectRegistry: game.pendingEffects,

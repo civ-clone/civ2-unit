@@ -85,14 +85,6 @@ import {
 import stealAdvance, {
   stealableAdvances,
 } from '@civ-clone/base-unit-action-steal-technology/lib/stealAdvance';
-import {
-  GameDifficultyRegistry,
-  instance as gameDifficultyRegistryInstance,
-} from '@civ-clone/core-difficulty/GameDifficultyRegistry';
-import {
-  WonderRegistry,
-  instance as wonderRegistryInstance,
-} from '@civ-clone/core-wonder/WonderRegistry';
 import randomTheft from '../../lib/spaceRaceTheft';
 import Action from '@civ-clone/core-unit/Action';
 import AdvanceStolen from '@civ-clone/base-unit-action-steal-technology/AdvanceStolen';
@@ -174,10 +166,10 @@ export interface EspionageDependencies {
   cityImprovementRegistry?: CityImprovementRegistry;
   cityRegistry?: CityRegistry;
   clientRegistry?: ClientRegistry;
-  // civ2-diplomacy's dependencies (`dependenciesOf(game)`), for `nuclearDeviceDiscovered`.
+  // civ2-diplomacy's dependencies (`dependenciesOf(game)`), for `nuclearDeviceDiscovered` and for whether a
+  //  space race is on (`lib/spaceRaceTheft`).
   diplomacy?: Dependencies;
   engine?: Engine;
-  gameDifficultyRegistry?: GameDifficultyRegistry;
   interactionRegistry?: InteractionRegistry;
   pendingEffectRegistry?: PendingEffectRegistry;
   playerGovernmentRegistry?: PlayerGovernmentRegistry;
@@ -189,7 +181,6 @@ export interface EspionageDependencies {
   turn?: Turn;
   unitImprovementRegistry?: UnitImprovementRegistry;
   unitRegistry?: UnitRegistry;
-  wonderRegistry?: WonderRegistry;
   /** What else paying the doubled price does to the city, just before it changes hands (civ2-city: its founder). */
   inciterBecomesFounder?: (city: City, inciter: Player) => void;
 }
@@ -245,7 +236,6 @@ export const getRules = ({
   clientRegistry = clientRegistryInstance,
   diplomacy,
   engine = engineInstance,
-  gameDifficultyRegistry = gameDifficultyRegistryInstance,
   interactionRegistry = interactionRegistryInstance,
   pendingEffectRegistry = pendingEffectRegistryInstance,
   playerGovernmentRegistry = playerGovernmentRegistryInstance,
@@ -257,7 +247,6 @@ export const getRules = ({
   turn = turnInstance,
   unitImprovementRegistry = unitImprovementRegistryInstance,
   unitRegistry = unitRegistryInstance,
-  wonderRegistry = wonderRegistryInstance,
   inciterBecomesFounder = (): void => {},
 }: EspionageDependencies = {}): (
   | MissionMode
@@ -318,11 +307,8 @@ export const getRules = ({
     sabotage = new WeakMap<Action, typeof CityImprovement | null>(),
     theftAtRandom = (thief: Player, victim: Player): typeof Advance | null =>
       randomTheft(thief, victim, randomNumberGenerator, {
-        cityImprovementRegistry,
-        clientRegistry,
-        gameDifficultyRegistry,
+        diplomacy,
         playerResearchRegistry,
-        wonderRegistry,
       }),
     theftOf = (
       unit: Unit,

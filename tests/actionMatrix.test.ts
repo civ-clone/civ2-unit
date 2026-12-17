@@ -79,6 +79,9 @@ const actionRuleIds = [
   'clean-pollution',
   'embark',
   'disembark',
+  'sneak-disembark',
+  'overruled/sneak-disembark',
+  'abort-disembark',
   'unload',
   'goto',
   'road-to',
@@ -98,7 +101,7 @@ const fixturePath = join(
 describe('unit actions', function (): void {
   this.timeout(300000);
 
-  it('registers the 65 action rules in their order, each attack and treaty-breaking one followed by its overruled form', (): void => {
+  it('registers the 68 action rules in their order, each attack and treaty-breaking one followed by its overruled form', (): void => {
     const game = new Game({ rng: createRng(1008) });
 
     register(game);
@@ -231,8 +234,9 @@ describe('unit actions', function (): void {
     //  hold. 362444 since found-city asks the `CanFoundCity` rules last (base-unit-action-rules 0.1.8,
     //  civ-clone/web-renderer#1973), in the cells where its earlier criteria hold. 253660 since core-unit 0.1.36 asks a
     //  unit's yield rules only for its own type (civ-clone/web-renderer#1123). 253724 since disembark asks whose units and
-    //  city are on the tile (civ-clone/web-renderer#1237).
-    expect(count).to.equal(253724);
+    //  city are on the tile (civ-clone/web-renderer#1237). 259708 since a landing on what a treaty partner holds is
+    //  asked about: disembark asks whose land it is last, and its sneak and abort forms what it asks.
+    expect(count).to.equal(259708);
   });
 });
 

@@ -39,7 +39,7 @@ export declare const territoryImprovements: (typeof TileImprovement)[];
 export declare const pillageOrder: (typeof TileImprovement)[];
 /** Partisans take the railroad, then the road, before anything else (`unit_pillage`). */
 export declare const partisanPillageOrder: (typeof TileImprovement)[];
-/** Whether `improvement` can be pillaged. */
+/** Whether the rule set itself has `improvement` pillaged: an add-on's is for its `Pillageable` rules to say (`mayBePillaged`). */
 export declare const pillageable: (improvement: TileImprovement) => boolean;
 /** `criteria` less its last, which must be base-unit-action-rules' by-domain `Or`. */
 export declare const withoutDomainTest: (criteria: Criterion[]) => Criterion[];

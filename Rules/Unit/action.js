@@ -48,6 +48,7 @@ const forcedWar_1 = require("./forcedWar");
 const nearestCity_1 = require("../../lib/nearestCity");
 const TerrainFeatures_1 = require("@civ-clone/civ2-world/TerrainFeatures");
 const RoutePlanner_1 = require("@civ-clone/base-unit-action-rules/lib/RoutePlanner");
+const mayBePillaged_1 = require("@civ-clone/base-unit-action-pillage/lib/mayBePillaged");
 const terrainConversions_1 = require("../../lib/terrainConversions");
 const Veteran_1 = require("@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran");
 const Types_1 = require("@civ-clone/core-terrain/Types");
@@ -116,7 +117,7 @@ exports.partisanPillageOrder = [
     TileImprovements_1.Road,
     ...exports.pillageOrder.filter((Improvement) => Improvement !== TileImprovements_1.Railroad && Improvement !== TileImprovements_1.Road),
 ];
-/** Whether `improvement` can be pillaged. */
+/** Whether the rule set itself has `improvement` pillaged: an add-on's is for its `Pillageable` rules to say (`mayBePillaged`). */
 const pillageable = (improvement) => exports.pillageOrder.some((Improvement) => improvement instanceof Improvement);
 exports.pillageable = pillageable;
 /** `criteria` less its last, which must be base-unit-action-rules' by-domain `Or`. */
@@ -258,7 +259,9 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
     })) => new Criterion_1.default((unit, to) => {
         const player = partner(unit, to);
         return player === null || !allied(unit.player(), player);
-    }))(), { movePartner, onPartnersLand, offPartnersLand, pillagingPartnersLand, notPillagingPartnersLand, } = (0, partners_1.default)({ unitRegistry }, partnerOf), pillageCriteria = (0, pillage_1.pillageCriteria)({ tileImprovementRegistry }, exports.pillageable), 
+    }))(), { movePartner, onPartnersLand, offPartnersLand, pillagingPartnersLand, notPillagingPartnersLand, } = (0, partners_1.default)({ unitRegistry }, partnerOf), pillageCriteria = (0, pillage_1.pillageCriteria)({ tileImprovementRegistry }, 
+    // An add-on's improvements too (`Pillageable`).
+    (0, mayBePillaged_1.default)(ruleRegistry, exports.pillageable)), 
     // Building a fortress or an airbase: never in a city (`unit_terrain_work_finish` builds neither there).
     noCity = new Criterion_1.default((unit, to, from = unit.tile()) => !(0, domain_1.tileHasCity)(from, cityRegistry)), cityHasAirport = (city) => cityImprovementRegistry
         .getByCity(city)

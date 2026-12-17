@@ -48,6 +48,7 @@ import combat from './Rules/Unit/combat';
 import fuel from './Rules/Unit/fuel';
 import healing from './Rules/Unit/healing';
 import paradropRules from '@civ-clone/base-unit-action-paradrop/lib/paradropRules';
+import mayBePillaged from '@civ-clone/base-unit-action-pillage/lib/mayBePillaged';
 import pillageTarget from '@civ-clone/base-unit-action-pillage/lib/pillageTarget';
 import promotion from './Rules/Unit/promotion';
 import workRate from './Rules/Unit/workRate';
@@ -469,8 +470,11 @@ export const register = (game: Game): void => {
     ...airliftRules('civ2-unit', {
       pendingEffectRegistry: game.pendingEffects,
     }),
-    pillageTarget('civ2-unit', pillageable, (unit: Unit) =>
-      unit instanceof Partisan ? partisanPillageOrder : pillageOrder
+    pillageTarget(
+      'civ2-unit',
+      mayBePillaged(game.rules, pillageable),
+      (unit: Unit) =>
+        unit instanceof Partisan ? partisanPillageOrder : pillageOrder
     ),
     ...unitYield(game.unitImprovements, game.rules, game.transports),
     ...lifecycle.unsupported,

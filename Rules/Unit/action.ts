@@ -195,6 +195,7 @@ import { pillagedOwner } from '../../lib/nearestCity';
 import Player from '@civ-clone/core-player/Player';
 import { River } from '@civ-clone/civ2-world/TerrainFeatures';
 import RoutePlanner from '@civ-clone/base-unit-action-rules/lib/RoutePlanner';
+import mayBePillaged from '@civ-clone/base-unit-action-pillage/lib/mayBePillaged';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import { terrainConversions } from '../../lib/terrainConversions';
 import TerrainFeature from '@civ-clone/core-terrain-feature/TerrainFeature';
@@ -294,7 +295,7 @@ export const partisanPillageOrder: (typeof TileImprovement)[] = [
   ),
 ];
 
-/** Whether `improvement` can be pillaged. */
+/** Whether the rule set itself has `improvement` pillaged: an add-on's is for its `Pillageable` rules to say (`mayBePillaged`). */
 export const pillageable = (improvement: TileImprovement): boolean =>
   pillageOrder.some(
     (Improvement: typeof TileImprovement): boolean =>
@@ -590,7 +591,8 @@ export const getRules = ({
     } = partnerCriteria({ unitRegistry }, partnerOf),
     pillageCriteria = buildPillageCriteria(
       { tileImprovementRegistry },
-      pillageable
+      // An add-on's improvements too (`Pillageable`).
+      mayBePillaged(ruleRegistry, pillageable)
     ),
     // Building a fortress or an airbase: never in a city (`unit_terrain_work_finish` builds neither there).
     noCity = new Criterion(

@@ -143,7 +143,7 @@
     "@civ-clone/base-unit-action-no-orders": "^0.1.0",
     "@civ-clone/base-unit-action-nuclear-attack": "^0.1.0",
     "@civ-clone/base-unit-action-paradrop": "^0.1.0",
-    "@civ-clone/base-unit-action-pillage": "^0.1.7",
+    "@civ-clone/base-unit-action-pillage": "^0.1.9",
     "@civ-clone/base-unit-action-plant-forest": "^0.1.10",
     "@civ-clone/base-unit-action-plant-nuclear-device": "^0.1.0",
     "@civ-clone/base-unit-action-poison-water": "^0.1.0",

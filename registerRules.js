@@ -34,6 +34,7 @@ const combat_1 = require("./Rules/Unit/combat");
 const fuel_1 = require("./Rules/Unit/fuel");
 const healing_1 = require("./Rules/Unit/healing");
 const paradropRules_1 = require("@civ-clone/base-unit-action-paradrop/lib/paradropRules");
+const mayBePillaged_1 = require("@civ-clone/base-unit-action-pillage/lib/mayBePillaged");
 const pillageTarget_1 = require("@civ-clone/base-unit-action-pillage/lib/pillageTarget");
 const promotion_1 = require("./Rules/Unit/promotion");
 const workRate_1 = require("./Rules/Unit/workRate");
@@ -343,7 +344,7 @@ const register = (game) => {
         unitImprovementRegistry: game.unitImprovements,
     }), ...(0, airliftRules_1.default)('civ2-unit', {
         pendingEffectRegistry: game.pendingEffects,
-    }), (0, pillageTarget_1.default)('civ2-unit', action_1.pillageable, (unit) => unit instanceof Units_1.Partisan ? action_1.partisanPillageOrder : action_1.pillageOrder), ...(0, yield_1.default)(game.unitImprovements, game.rules, game.transports), ...lifecycle.unsupported, ...lifecycle.validateMove);
+    }), (0, pillageTarget_1.default)('civ2-unit', (0, mayBePillaged_1.default)(game.rules, action_1.pillageable), (unit) => unit instanceof Units_1.Partisan ? action_1.partisanPillageOrder : action_1.pillageOrder), ...(0, yield_1.default)(game.unitImprovements, game.rules, game.transports), ...lifecycle.unsupported, ...lifecycle.validateMove);
 };
 exports.register = register;
 // The plugin loader imports each package for this side effect.

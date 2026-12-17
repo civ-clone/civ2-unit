@@ -54,6 +54,7 @@ import Lighthouse from '@civ-clone/base-wonder-lighthouse/Lighthouse';
 import MovementCost from '@civ-clone/core-unit/Rules/MovementCost';
 import Navigation from '@civ-clone/base-science-advance-navigation/Navigation';
 import PillageTarget from '@civ-clone/base-unit-action-pillage/Rules/PillageTarget';
+import Pillageable from '@civ-clone/base-unit-action-pillage/Rules/Pillageable';
 import SdiDefence from '@civ-clone/base-city-improvement-sdidefence/SdiDefence';
 import Seafaring from '@civ-clone/base-science-advance-seafaring/Seafaring';
 import Terrain from '@civ-clone/core-terrain/Terrain';
@@ -322,6 +323,28 @@ describe('pillage (`unit_pillage`)', function (): void {
       'Railroad'
     );
     expect(Pillage).to.not.undefined;
+  });
+
+  it("is offered for an add-on's improvement, and takes it, once a rule says it can be pillaged", async (): Promise<void> => {
+    class Camp extends TileImprovement {}
+
+    const { game, player, at } = await setUp(),
+      tile = at(1, 1),
+      musketeers = new Musketeers(null, player, tile, game.rules),
+      camp = new Camp(tile, game.rules),
+      target = (): TileImprovement | null | undefined =>
+        game.rules.process(PillageTarget, musketeers, tile, [camp])[0];
+
+    game.tileImprovements.register(camp);
+    musketeers.moves().set(1);
+
+    expect(actionNames(musketeers, tile)).to.not.include('Pillage');
+    expect(target()).to.equal(null);
+
+    game.rules.register(new Pillageable(new Effect((): boolean => true)));
+
+    expect(actionNames(musketeers, tile)).to.include('Pillage');
+    expect(target()).to.equal(camp);
   });
 });
 

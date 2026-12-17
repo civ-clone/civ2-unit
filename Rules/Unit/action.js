@@ -117,7 +117,7 @@ exports.partisanPillageOrder = [
     TileImprovements_1.Road,
     ...exports.pillageOrder.filter((Improvement) => Improvement !== TileImprovements_1.Railroad && Improvement !== TileImprovements_1.Road),
 ];
-/** Whether `improvement` can be pillaged. */
+/** Whether the rule set itself has `improvement` pillaged: an add-on's is for its `Pillageable` rules to say (`mayBePillaged`). */
 const pillageable = (improvement) => exports.pillageOrder.some((Improvement) => improvement instanceof Improvement);
 exports.pillageable = pillageable;
 /** `criteria` less its last, which must be base-unit-action-rules' by-domain `Or`. */

@@ -341,10 +341,25 @@ describe('pillage (`unit_pillage`)', function (): void {
     expect(actionNames(musketeers, tile)).to.not.include('Pillage');
     expect(target()).to.equal(null);
 
-    game.rules.register(new Pillageable(new Effect((): boolean => true)));
+    game.rules.register(
+      new Pillageable(
+        new Criterion(
+          (improvement: TileImprovement): boolean => improvement instanceof Camp
+        ),
+        new Effect((): boolean => true)
+      )
+    );
 
     expect(actionNames(musketeers, tile)).to.include('Pillage');
     expect(target()).to.equal(camp);
+
+    const pillage = musketeers
+      .actions(tile)
+      .find((action): boolean => action instanceof Pillage) as Pillage;
+
+    Pillage.complete(pillage);
+
+    expect(game.tileImprovements.getByTile(tile)).to.not.include(camp);
   });
 });
 

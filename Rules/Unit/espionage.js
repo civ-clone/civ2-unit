@@ -55,6 +55,7 @@ const Transport_1 = require("@civ-clone/core-unit-transport/Transport");
 const TransportRegistry_1 = require("@civ-clone/core-unit-transport/TransportRegistry");
 const Fortified_1 = require("@civ-clone/base-unit-action-fortify/Rules/Fortified");
 const Fortifying_1 = require("@civ-clone/base-unit-action-fortify/Rules/Fortifying");
+const isWaitingAboard_1 = require("../../lib/isWaitingAboard");
 const Priorities_1 = require("@civ-clone/core-rule/Priorities");
 const ProcessYield_1 = require("@civ-clone/core-city/Rules/ProcessYield");
 const cosmic_1 = require("@civ-clone/civ2-rules/data/cosmic");
@@ -477,10 +478,12 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
             .filter((unit) => unit.player() === capturingPlayer && unit.city() === city)
             .forEach((unit) => {
             unit.moves().set(unit.movement());
-            // Orders are the unit's busy state: fortifying or fortified stays, anything else (asleep, on sentry, at
-            //  work) is cleared.
+            // Orders are the unit's busy state: fortifying or fortified stays, as does waiting aboard a ship. Anything else
+            //  (asleep ashore, on sentry, at work) is cleared.
             const busy = unit.busy();
-            if (!(busy instanceof Fortifying_1.default || busy instanceof Fortified_1.default)) {
+            if (!(busy instanceof Fortifying_1.default ||
+                busy instanceof Fortified_1.default ||
+                (0, isWaitingAboard_1.default)(unit, transportRegistry))) {
                 unit.setBusy();
                 unit.setStatus(null);
                 unit.setActive();

@@ -132,6 +132,7 @@ import {
 } from '@civ-clone/core-unit-transport/TransportRegistry';
 import Fortified from '@civ-clone/base-unit-action-fortify/Rules/Fortified';
 import Fortifying from '@civ-clone/base-unit-action-fortify/Rules/Fortifying';
+import isWaitingAboard from '../../lib/isWaitingAboard';
 import { Low } from '@civ-clone/core-rule/Priorities';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
 import Tile from '@civ-clone/core-world/Tile';
@@ -967,11 +968,17 @@ export const getRules = ({
           .forEach((unit: Unit): void => {
             unit.moves().set(unit.movement());
 
-            // Orders are the unit's busy state: fortifying or fortified stays, anything else (asleep, on sentry, at
-            //  work) is cleared.
+            // Orders are the unit's busy state: fortifying or fortified stays, as does waiting aboard a ship. Anything else
+            //  (asleep ashore, on sentry, at work) is cleared.
             const busy = unit.busy();
 
-            if (!(busy instanceof Fortifying || busy instanceof Fortified)) {
+            if (
+              !(
+                busy instanceof Fortifying ||
+                busy instanceof Fortified ||
+                isWaitingAboard(unit, transportRegistry)
+              )
+            ) {
               unit.setBusy();
               unit.setStatus(null);
               unit.setActive();

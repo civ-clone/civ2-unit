@@ -13,6 +13,7 @@ import {
 import Effect from '@civ-clone/core-rule/Effect';
 import Fortified from '@civ-clone/base-unit-action-fortify/Rules/Fortified';
 import Fortifying from '@civ-clone/base-unit-action-fortify/Rules/Fortifying';
+import isWaitingAboard from '../../lib/isWaitingAboard';
 import Transferred from '@civ-clone/core-unit/Rules/Transferred';
 import Unit from '@civ-clone/core-unit/Unit';
 import { generateKey } from '@civ-clone/core-strategy/StrategyNote';
@@ -44,8 +45,7 @@ export const getRules = (
         busy === null ||
         busy instanceof Fortifying ||
         busy instanceof Fortified ||
-        // Aboard a ship, stowed or asleep, it waits to be landed: awake, it would be left in port as the ship sails.
-        transportRegistry.hasUnit(unit)
+        isWaitingAboard(unit, transportRegistry)
       ) {
         return;
       }

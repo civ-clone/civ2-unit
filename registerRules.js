@@ -271,7 +271,7 @@ const register = (game) => {
         unitRegistry: game.units,
     }), ...(0, singleUse_1.default)(), ...(0, movementCost_1.default)(game.tileImprovements, game.transports, game.terrainFeatures, game.cities), ...lifecycle.playerAction, ...lifecycle.stowed, ...missions.embassyEstablished, ...missions.cityInvestigated, 
     // What the Diplomat's and Spy's missions do, and whether the agent survives them.
-    ...(0, transferred_1.default)(game.strategyNotes), ...(0, espionage_1.default)({
+    ...(0, transferred_1.default)(game.strategyNotes, game.pendingEffects, game.transports), ...(0, espionage_1.default)({
         cityBuildRegistry: game.cityBuilds,
         cityGrowthRegistry: game.cityGrowth,
         cityImprovementRegistry: game.cityImprovements,

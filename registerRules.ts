@@ -389,7 +389,11 @@ export const register = (game: Game): void => {
     ...missions.embassyEstablished,
     ...missions.cityInvestigated,
     // What the Diplomat's and Spy's missions do, and whether the agent survives them.
-    ...unitTransferred(game.strategyNotes),
+    ...unitTransferred(
+      game.strategyNotes,
+      game.pendingEffects,
+      game.transports
+    ),
     ...espionage({
       cityBuildRegistry: game.cityBuilds,
       cityGrowthRegistry: game.cityGrowth,

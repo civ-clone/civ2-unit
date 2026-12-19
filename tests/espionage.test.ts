@@ -68,8 +68,10 @@ import {
 } from '@civ-clone/core-strategy/StrategyNote';
 import { Ironclad, Trireme } from '../Units';
 import { ITransport } from '@civ-clone/core-unit-transport/Transport';
+import Embark from '@civ-clone/base-unit-action-embark/Embark';
 import Fortified from '@civ-clone/base-unit-action-fortify/Rules/Fortified';
 import Sleeping from '@civ-clone/base-unit-action-sleep/Rules/Sleeping';
+import Stowed from '@civ-clone/base-unit-action-embark/Busy/Stowed';
 import computerMission from '../lib/computerMission';
 import missionChoiceRules from '../Rules/Unit/missionChoice';
 import { missionChoice } from '@civ-clone/base-unit-agent/lib/mission';
@@ -1167,6 +1169,30 @@ describe('review fixes', function (): void {
     game.transports.register(new TransportManifest(aboard as any, aboard));
     units.forEach((one) => one.transfer(player));
     expect(units.map((one) => one.active())).to.deep.equal([false, true]);
+  });
+
+  it('leaves a unit that boarded a ship stowed, so it sails with it', async (): Promise<void> => {
+    const { game, player, enemy, at } = await agent(Diplomat, 'person'),
+      ship = new Trireme(null, enemy, at(8, 2), game.rules),
+      aboard = new Warrior(null, enemy, at(7, 2), game.rules);
+
+    (
+      ship as unknown as { setTransportRegistry(r: unknown): void }
+    ).setTransportRegistry(game.transports);
+    new Embark(
+      at(7, 2),
+      at(8, 2),
+      aboard,
+      ship as unknown as ITransport,
+      game.rules
+    ).perform();
+
+    const stowed = aboard.busy();
+
+    expect(stowed).to.be.instanceOf(Stowed);
+    [ship, aboard].forEach((one) => one.transfer(player));
+    expect(aboard.busy() === stowed).to.true;
+    expect(aboard.active()).to.false;
   });
 
   it('moves the briber onto the square of the unit it bribed (`unit_move.cpp:797-800`)', async (): Promise<void> => {

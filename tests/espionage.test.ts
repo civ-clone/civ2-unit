@@ -58,6 +58,11 @@ import { investigated } from '../lib/missionRecords';
 import { Food } from '@civ-clone/civ2-city/Yields';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
 import { robbed } from '../Rules/Unit/espionage';
+import Busy from '@civ-clone/core-unit/Rules/Busy';
+import {
+  StrategyNote,
+  generateKey,
+} from '@civ-clone/core-strategy/StrategyNote';
 import { Ironclad, Trireme } from '../Units';
 import { ITransport } from '@civ-clone/core-unit-transport/Transport';
 import Fortified from '@civ-clone/base-unit-action-fortify/Rules/Fortified';
@@ -1088,6 +1093,36 @@ describe('review fixes', function (): void {
 
     city.capture(player);
     expect(robbed(city, game.interactions)).to.false;
+  });
+
+  it('clears a robbed city when it is handed over', async (): Promise<void> => {
+    const { game, player, enemy, city } = await agent(Diplomat, 'computer');
+
+    game.interactions.register(
+      new AdvanceStolen(player, enemy, city, game.rules, game.turn) as never
+    );
+    city.transfer(player);
+    expect(robbed(city, game.interactions)).to.false;
+  });
+
+  it('clears the orders of a unit that changes sides, but not its fortifying', async (): Promise<void> => {
+    const { game, player, enemy, at } = await agent(Diplomat, 'person'),
+      [walking, dug] = [1, 2].map(
+        (x) => new Warrior(null, enemy, at(x, 2), game.rules)
+      ),
+      key = generateKey(walking, 'currentPath'),
+      fortified = new Fortified(new Effect((): boolean => false));
+
+    walking.setBusy(new Busy(new Effect((): boolean => false)));
+    walking.setActive(false);
+    game.strategyNotes.register(new StrategyNote(key, []));
+    dug.setBusy(fortified);
+    dug.setActive(false);
+    [walking, dug].forEach((one) => one.transfer(player));
+
+    expect([walking.busy(), walking.active()]).to.deep.equal([null, true]);
+    expect(game.strategyNotes.getByKey(key)).to.undefined;
+    expect([dug.busy(), dug.active()]).to.deep.equal([fortified, false]);
   });
 
   it('moves the briber onto the square of the unit it bribed (`unit_move.cpp:797-800`)', async (): Promise<void> => {

@@ -48,6 +48,7 @@ const TechnologyStolen_1 = require("@civ-clone/base-unit-action-steal-technology
 const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
 const UnitBribed_1 = require("@civ-clone/base-unit-action-bribe-unit/Rules/UnitBribed");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
+const Transferred_1 = require("@civ-clone/core-city/Rules/Transferred");
 const Yields_1 = require("@civ-clone/civ2-city/Yields");
 const Actions_1 = require("../../Actions");
 const Transport_1 = require("@civ-clone/core-unit-transport/Transport");
@@ -77,6 +78,11 @@ exports.escapingMissions = [
 /** A third of a move, what a person's Spy pays for an embassy or a first investigation (`moves_used++`, one of @COSMIC's
  *  road movement multiplier's steps). */
 exports.THIRD_OF_A_MOVE = 1 / cosmic_1.cosmic.roadMoveMultiplier;
+const forgetRobbed = (city, interactionRegistry) => interactionRegistry
+    .entries()
+    .filter((interaction) => interaction instanceof AdvanceStolen_1.default &&
+    interaction.city() === city)
+    .forEach((interaction) => interactionRegistry.unregister(interaction));
 /** Whether anyone has robbed `city` of an advance (`CITYF_TECH_STOLEN`). */
 const robbed = (city, interactionRegistry = InteractionRegistry_1.instance) => interactionRegistry
     .entries()
@@ -455,12 +461,9 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
         // A city's investigated mark lasts until it next works its turn (`city_process`, `city.cpp:4463`).
         new ProcessYield_1.default('civ2-unit:city/process-yield/forget-investigated', new Criterion_1.default((cityYield) => cityYield instanceof Yields_1.Food), new Effect_1.default((cityYield, city) => (0, missionRecords_1.forgetCity)(city, pendingEffectRegistry))),
         // A city that changes hands, incited or taken, is no longer robbed (`city_capture_aftermath` clears
-        //  `CITYF_TECH_STOLEN`, `city.cpp:5483`).
-        new Captured_1.default('civ2-unit:city/captured/forget-robbed', new Effect_1.default((city) => interactionRegistry
-            .entries()
-            .filter((interaction) => interaction instanceof AdvanceStolen_1.default &&
-            interaction.city() === city)
-            .forEach((interaction) => interactionRegistry.unregister(interaction)))),
+        //  `CITYF_TECH_STOLEN`, `city.cpp:5483`). Nor is one handed over, in a civil war or on a deal.
+        new Captured_1.default('civ2-unit:city/captured/forget-robbed', new Effect_1.default((city) => forgetRobbed(city, interactionRegistry))),
+        new Transferred_1.default('civ2-unit:city/transferred/forget-robbed', new Effect_1.default((city) => forgetRobbed(city, interactionRegistry))),
         // Units that defect to a city incited to revolt have their moves back, and lose any orders but fortifying
         //  (`city_incite_transfer`, `city.cpp:2271-2274`); after base-unit-build's defection (`High`).
         new Captured_1.default('civ2-unit:city/captured/defected-units', new Priorities_1.Low(), new Criterion_1.default((city, capturingPlayer, originalPlayer, cause) => cause instanceof InciteRevolt_1.default), new Effect_1.default((city, capturingPlayer) => [

@@ -22,6 +22,7 @@ const InciteRevolt_1 = require("@civ-clone/base-unit-action-incite-revolt/Incite
 const SubvertCity_1 = require("@civ-clone/base-unit-action-incite-revolt/SubvertCity");
 const dependenciesOf_1 = require("@civ-clone/civ2-diplomacy/lib/dependenciesOf");
 const espionage_1 = require("./Rules/Unit/espionage");
+const transferred_1 = require("./Rules/Unit/transferred");
 const missionChoice_1 = require("./Rules/Unit/missionChoice");
 const incited_1 = require("@civ-clone/civ2-city/Rules/City/incited");
 const Veteran_1 = require("@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran");
@@ -270,7 +271,7 @@ const register = (game) => {
         unitRegistry: game.units,
     }), ...(0, singleUse_1.default)(), ...(0, movementCost_1.default)(game.tileImprovements, game.transports, game.terrainFeatures, game.cities), ...lifecycle.playerAction, ...lifecycle.stowed, ...missions.embassyEstablished, ...missions.cityInvestigated, 
     // What the Diplomat's and Spy's missions do, and whether the agent survives them.
-    ...(0, espionage_1.default)({
+    ...(0, transferred_1.default)(game.strategyNotes, game.pendingEffects, game.transports), ...(0, espionage_1.default)({
         cityBuildRegistry: game.cityBuilds,
         cityGrowthRegistry: game.cityGrowth,
         cityImprovementRegistry: game.cityImprovements,

@@ -1,3 +1,6 @@
+import PendingEffect from '@civ-clone/core-pending-effect/PendingEffect';
+import TransportManifest from '@civ-clone/core-unit-transport/TransportManifest';
+import Fortifying from '@civ-clone/base-unit-action-fortify/Rules/Fortifying';
 import {
   Caravan,
   Diplomat,
@@ -58,6 +61,11 @@ import { investigated } from '../lib/missionRecords';
 import { Food } from '@civ-clone/civ2-city/Yields';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
 import { robbed } from '../Rules/Unit/espionage';
+import Busy from '@civ-clone/core-unit/Rules/Busy';
+import {
+  StrategyNote,
+  generateKey,
+} from '@civ-clone/core-strategy/StrategyNote';
 import { Ironclad, Trireme } from '../Units';
 import { ITransport } from '@civ-clone/core-unit-transport/Transport';
 import Fortified from '@civ-clone/base-unit-action-fortify/Rules/Fortified';
@@ -1088,6 +1096,77 @@ describe('review fixes', function (): void {
 
     city.capture(player);
     expect(robbed(city, game.interactions)).to.false;
+  });
+
+  it('clears a robbed city when it is handed over', async (): Promise<void> => {
+    const { game, player, enemy, city } = await agent(Diplomat, 'computer');
+
+    game.interactions.register(
+      new AdvanceStolen(player, enemy, city, game.rules, game.turn) as never
+    );
+    city.transfer(player);
+    expect(robbed(city, game.interactions)).to.false;
+  });
+
+  it('clears the orders of a unit that changes sides, but not its fortifying', async (): Promise<void> => {
+    const { game, player, enemy, at } = await agent(Diplomat, 'person'),
+      [working, digging, dug] = [1, 2, 3].map(
+        (x) => new Warrior(null, enemy, at(x, 2), game.rules)
+      ),
+      keys = ['currentPath', 'buildRoute', 'automate', 'explore'].map((order) =>
+        generateKey(working, order)
+      ),
+      [fortifying, fortified] = [Fortifying, Fortified].map(
+        (Rule) => new Rule(new Effect((): boolean => false) as any)
+      ),
+      work = new PendingEffect('road', working, { endTurn: '3' }),
+      other = new PendingEffect('something else', working);
+
+    working.setBusy(new Busy(new Effect((): boolean => false)));
+    working.setStatus('road' as any);
+    game.pendingEffects.register(work, other);
+    game.strategyNotes.register(
+      ...keys.map((key) => new StrategyNote(key, []))
+    );
+    digging.setBusy(fortifying);
+    dug.setBusy(fortified);
+    [working, digging, dug].forEach((one) => {
+      one.setActive(false);
+      one.transfer(player);
+    });
+
+    expect([working.busy(), working.status(), working.active()]).to.deep.equal([
+      null,
+      null,
+      true,
+    ]);
+    expect(keys.map((key) => game.strategyNotes.getByKey(key))).to.deep.equal(
+      keys.map(() => undefined)
+    );
+    // By name: a failure that printed the effects would print the whole game.
+    expect(
+      game.pendingEffects.getByTarget(working).map((effect) => effect.handler())
+    ).to.deep.equal(['something else']);
+    expect(
+      [digging, dug].map((one) => [one.busy(), one.active()])
+    ).to.deep.equal([
+      [fortifying, false],
+      [fortified, false],
+    ]);
+  });
+
+  it('leaves a unit asleep aboard a ship, but wakes one ashore', async (): Promise<void> => {
+    const { game, player, enemy, at } = await agent(Diplomat, 'person'),
+      units = [1, 2].map((x) => new Warrior(null, enemy, at(x, 2), game.rules)),
+      [aboard] = units;
+
+    units.forEach((one) => {
+      one.setBusy(new Sleeping(new Effect((): boolean => false) as any));
+      one.setActive(false);
+    });
+    game.transports.register(new TransportManifest(aboard as any, aboard));
+    units.forEach((one) => one.transfer(player));
+    expect(units.map((one) => one.active())).to.deep.equal([false, true]);
   });
 
   it('moves the briber onto the square of the unit it bribed (`unit_move.cpp:797-800`)', async (): Promise<void> => {

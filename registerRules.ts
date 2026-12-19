@@ -26,6 +26,7 @@ import Player from '@civ-clone/core-player/Player';
 import SubvertCity from '@civ-clone/base-unit-action-incite-revolt/SubvertCity';
 import dependenciesOf from '@civ-clone/civ2-diplomacy/lib/dependenciesOf';
 import espionage from './Rules/Unit/espionage';
+import unitTransferred from './Rules/Unit/transferred';
 import missionChoice from './Rules/Unit/missionChoice';
 import { inciterBecomesFounder } from '@civ-clone/civ2-city/Rules/City/incited';
 import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran';
@@ -388,6 +389,11 @@ export const register = (game: Game): void => {
     ...missions.embassyEstablished,
     ...missions.cityInvestigated,
     // What the Diplomat's and Spy's missions do, and whether the agent survives them.
+    ...unitTransferred(
+      game.strategyNotes,
+      game.pendingEffects,
+      game.transports
+    ),
     ...espionage({
       cityBuildRegistry: game.cityBuilds,
       cityGrowthRegistry: game.cityGrowth,

@@ -119,6 +119,7 @@ import Unit from '@civ-clone/core-unit/Unit';
 import { canEnter } from '@civ-clone/core-unit/Rules/CanEnter';
 import UnitBribed from '@civ-clone/base-unit-action-bribe-unit/Rules/UnitBribed';
 import Captured from '@civ-clone/core-city/Rules/Captured';
+import Transferred from '@civ-clone/core-city/Rules/Transferred';
 import { Food } from '@civ-clone/civ2-city/Yields';
 import { Embark, Move } from '../../Actions';
 import {
@@ -188,6 +189,19 @@ export interface EspionageDependencies {
 /** A third of a move, what a person's Spy pays for an embassy or a first investigation (`moves_used++`, one of @COSMIC's
  *  road movement multiplier's steps). */
 export const THIRD_OF_A_MOVE = 1 / cosmic.roadMoveMultiplier;
+
+const forgetRobbed = (
+  city: City,
+  interactionRegistry: InteractionRegistry
+): void =>
+  interactionRegistry
+    .entries()
+    .filter(
+      (interaction) =>
+        interaction instanceof AdvanceStolen &&
+        (interaction as unknown as AdvanceStolen).city() === city
+    )
+    .forEach((interaction) => interactionRegistry.unregister(interaction));
 
 /** Whether anyone has robbed `city` of an advance (`CITYF_TECH_STOLEN`). */
 export const robbed = (
@@ -912,19 +926,14 @@ export const getRules = ({
     ),
 
     // A city that changes hands, incited or taken, is no longer robbed (`city_capture_aftermath` clears
-    //  `CITYF_TECH_STOLEN`, `city.cpp:5483`).
+    //  `CITYF_TECH_STOLEN`, `city.cpp:5483`). Nor is one handed over, in a civil war or on a deal.
     new Captured(
       'civ2-unit:city/captured/forget-robbed',
-      new Effect((city: City): void =>
-        interactionRegistry
-          .entries()
-          .filter(
-            (interaction) =>
-              interaction instanceof AdvanceStolen &&
-              (interaction as unknown as AdvanceStolen).city() === city
-          )
-          .forEach((interaction) => interactionRegistry.unregister(interaction))
-      )
+      new Effect((city: City): void => forgetRobbed(city, interactionRegistry))
+    ),
+    new Transferred(
+      'civ2-unit:city/transferred/forget-robbed',
+      new Effect((city: City): void => forgetRobbed(city, interactionRegistry))
     ),
 
     // Units that defect to a city incited to revolt have their moves back, and lose any orders but fortifying

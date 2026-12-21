@@ -103,6 +103,16 @@ export const shortStep = {
     remaining >= movement ||
     remaining > cost * randomNumberGenerator(),
   expectedCost: (movement: number): number => movement,
+  // How likely `succeeds` is, without a draw, for estimating a route's turns (civ-clone/web-renderer#2290).
+  chance: (
+    unit: Unit,
+    remaining: number,
+    movement: number,
+    cost: number
+  ): number =>
+    !(unit instanceof Land) || remaining >= movement
+      ? 1
+      : Math.min(1, remaining / cost),
 };
 
 /** A person's new city's first defender: the defensive units, strongest defence first. */
@@ -328,6 +338,7 @@ export const register = (game: Game): void => {
           : rule
     ),
     ...lifecycle.expectedMovementCost,
+    ...lifecycle.shortStepChance,
     ...lifecycle.impassable,
     ...lifecycle.halted,
     ...lifecycle.lostAtSea,

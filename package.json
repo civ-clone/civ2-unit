@@ -189,7 +189,7 @@
     "@civ-clone/base-unit-improvement-veteran": "^0.2.0",
     "@civ-clone/base-unit-ironclad": "^0.1.1",
     "@civ-clone/base-unit-knight": "^0.1.0",
-    "@civ-clone/base-unit-lifecycle": "^0.1.7",
+    "@civ-clone/base-unit-lifecycle": "^0.1.8",
     "@civ-clone/base-unit-marine": "^0.1.0",
     "@civ-clone/base-unit-mechanizedinfantry": "^0.1.0",
     "@civ-clone/base-unit-missilecruiser": "^0.1.0",

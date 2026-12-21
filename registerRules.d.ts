@@ -14,6 +14,12 @@ export declare const shortStep: {
     randomNumberGenerator: () => number
   ) => boolean;
   expectedCost: (movement: number) => number;
+  chance: (
+    unit: Unit,
+    remaining: number,
+    movement: number,
+    cost: number
+  ) => number;
 };
 /** A person's new city's first defender: the defensive units, strongest defence first. */
 export declare const defenders: (typeof Unit)[];

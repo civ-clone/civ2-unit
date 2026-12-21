@@ -18,6 +18,7 @@ const Democracy_1 = require("@civ-clone/base-government-democracy/Democracy");
 const EstablishEmbassy_1 = require("@civ-clone/base-unit-action-establish-embassy/EstablishEmbassy");
 const EstablishTradeRoute_1 = require("@civ-clone/base-unit-action-establish-trade-route/EstablishTradeRoute");
 const Gold_1 = require("@civ-clone/base-city-yield-gold/Gold");
+const Unbribable_1 = require("@civ-clone/base-unit-action-bribe-unit/Unbribable");
 const InciteRevolt_1 = require("@civ-clone/base-unit-action-incite-revolt/InciteRevolt");
 const IndustrialSabotage_1 = require("@civ-clone/base-unit-action-industrial-sabotage/IndustrialSabotage");
 const InvestigateCity_1 = require("@civ-clone/base-unit-action-investigate-city/InvestigateCity");
@@ -81,7 +82,8 @@ const missionRows = ({ cityGrowthRegistry, cityImprovementRegistry, cityRegistry
                 city.player() !== unit.player());
         }),
     ], 
-    // A lone unit of another player's outside a city, from land or a ship (`spy_unit_mission`).
+    // A lone unit of another player's outside a city, from land or a ship (`spy_unit_mission`), that can be bribed (not
+    //  one with base-unit-action-bribe-unit's `Unbribable` trait, such as a great person).
     bribeUnitCriteria = [
         Action_1.isNeighbouringTile,
         Action_1.hasMovesLeft,
@@ -89,7 +91,9 @@ const missionRows = ({ cityGrowthRegistry, cityImprovementRegistry, cityRegistry
         new Criterion_1.default((unit, to) => cityRegistry.getByTile(to) === null),
         new Criterion_1.default((unit, to) => {
             const units = unitRegistry.getByTile(to);
-            return units.length === 1 && units[0].player() !== unit.player();
+            return (units.length === 1 &&
+                units[0].player() !== unit.player() &&
+                (0, Unbribable_1.isBribable)(units[0]));
         }),
     ], cityOn = (to) => cityRegistry.getByTile(to), human = (player) => (0, isHuman_1.default)(player, clientRegistry), governed = (player, ...types) => {
         try {

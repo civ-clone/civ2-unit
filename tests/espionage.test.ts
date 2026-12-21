@@ -1,4 +1,6 @@
 import PendingEffect from '@civ-clone/core-pending-effect/PendingEffect';
+import Unbribable from '@civ-clone/base-unit-action-bribe-unit/Unbribable';
+import { unitTraits } from '@civ-clone/core-unit/Rules/UnitTraits';
 import TransportManifest from '@civ-clone/core-unit-transport/TransportManifest';
 import Fortifying from '@civ-clone/base-unit-action-fortify/Rules/Fortifying';
 import {
@@ -1244,6 +1246,19 @@ describe('review fixes', function (): void {
     expect(lone.player()).to.equal(diplomat.player());
     expect(diplomat.tile()).to.equal(at(2, 2));
     expect(diplomat.moves().value()).to.be.below(3);
+  });
+
+  it('offers no bribe for a lone unit that is Unbribable, such as a great person', async (): Promise<void> => {
+    class Unbribed extends Warrior {}
+
+    const { game, enemy, unit: diplomat, at } = await agent(Diplomat, 'person'),
+      lone = new Unbribed(null, enemy, at(2, 2), game.rules);
+
+    game.rules.register(...unitTraits('test', Unbribed, Unbribable));
+
+    expect(lone.hasTrait(Unbribable)).to.equal(true);
+    // A lone Warrior there is offered one (`moves the briber onto the square…`); this, the same but for the trait, isn't.
+    expect(find(diplomat, at(2, 2), 'BribeUnit')).to.equal(undefined);
   });
 
   it('gives units that defect to an incited city their moves back (`city.cpp:2271-2274`)', async (): Promise<void> => {

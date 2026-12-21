@@ -340,6 +340,16 @@ describe('a short step', (): void => {
     expect(shortStep.expectedCost(1)).to.equal(1);
   });
 
+  // civ-clone/web-renderer#2290: for estimating a route's turns.
+  it('says how likely it is: certain unmoved or not on land, otherwise remaining over cost', (): void => {
+    const warrior = unit(Warrior);
+
+    expect(shortStep.chance(warrior, 1, 1, 3)).to.equal(1);
+    expect(shortStep.chance(warrior, 2 / 3, 1, 3)).to.be.closeTo(2 / 9, 1e-9);
+    expect(shortStep.chance(warrior, 1, 2, 2)).to.equal(0.5);
+    expect(shortStep.chance(unit(Bomber), 1, 2, 2)).to.equal(1);
+  });
+
   it('is what register(game) wires: a fresh unit short of a step gets there without a draw', (): void => {
     let draws = 0;
     const game = new Game({

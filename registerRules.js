@@ -72,6 +72,10 @@ exports.shortStep = {
         remaining >= movement ||
         remaining > cost * randomNumberGenerator(),
     expectedCost: (movement) => movement,
+    // How likely `succeeds` is, without a draw, for estimating a route's turns (civ-clone/web-renderer#2290).
+    chance: (unit, remaining, movement, cost) => !(unit instanceof Land_1.default) || remaining >= movement
+        ? 1
+        : Math.min(1, remaining / cost),
 };
 /** A person's new city's first defender: the defensive units, strongest defence first. */
 exports.defenders = units_1.units
@@ -234,7 +238,7 @@ const register = (game) => {
         }),
     }).map((rule) => rule.id() === sdiDefence_1.SDI_DEFENCE_DESCRIBED_RULE
         ? (0, describedRule_1.describedRule)(rule, (0, sdiDefence_1.sdiDefenceDescription)())
-        : rule), ...lifecycle.expectedMovementCost, ...lifecycle.impassable, ...lifecycle.halted, ...lifecycle.lostAtSea, 
+        : rule), ...lifecycle.expectedMovementCost, ...lifecycle.shortStepChance, ...lifecycle.impassable, ...lifecycle.halted, ...lifecycle.lostAtSea, 
     // base-unit-lifecycle's moved rules but its `break-peace-treaty`, which `forcedWar` replaces.
     ...(0, movedRules_1.default)('civ2-unit', {
         cityRegistry: game.cities,

@@ -147,7 +147,7 @@
     "@civ-clone/base-unit-action-plant-forest": "^0.1.10",
     "@civ-clone/base-unit-action-plant-nuclear-device": "^0.1.0",
     "@civ-clone/base-unit-action-poison-water": "^0.1.0",
-    "@civ-clone/base-unit-action-rules": "^0.1.11",
+    "@civ-clone/base-unit-action-rules": "^0.1.13",
     "@civ-clone/base-unit-action-sabotage-unit": "^0.1.1",
     "@civ-clone/base-unit-action-sleep": "^0.1.5",
     "@civ-clone/base-unit-action-steal-technology": "^0.1.1",

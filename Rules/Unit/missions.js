@@ -18,7 +18,7 @@ const Democracy_1 = require("@civ-clone/base-government-democracy/Democracy");
 const EstablishEmbassy_1 = require("@civ-clone/base-unit-action-establish-embassy/EstablishEmbassy");
 const EstablishTradeRoute_1 = require("@civ-clone/base-unit-action-establish-trade-route/EstablishTradeRoute");
 const Gold_1 = require("@civ-clone/base-city-yield-gold/Gold");
-const Unbribable_1 = require("@civ-clone/base-unit-action-bribe-unit/Unbribable");
+const diplomat_2 = require("@civ-clone/base-unit-action-rules/lib/criteria/diplomat");
 const InciteRevolt_1 = require("@civ-clone/base-unit-action-incite-revolt/InciteRevolt");
 const IndustrialSabotage_1 = require("@civ-clone/base-unit-action-industrial-sabotage/IndustrialSabotage");
 const InvestigateCity_1 = require("@civ-clone/base-unit-action-investigate-city/InvestigateCity");
@@ -43,6 +43,8 @@ const hasWonder_1 = require("@civ-clone/base-wonder/lib/hasWonder");
 const espionage_2 = require("./espionage");
 const stealAdvance_1 = require("@civ-clone/base-unit-action-steal-technology/lib/stealAdvance");
 const Units_1 = require("../../Units");
+// Whether a unit can be bribed, whichever release of base-unit-action-bribe-unit the game has.
+const isBribable = (0, diplomat_2.bribableOf)();
 /**
  * Civilization II's Diplomat and Spy missions (OpenCiv2 `spy_city_mission_menu`, `unit_spy.cpp:151-226`, and the AI's
  *  `spy_city_mission_ai_choice`) and the Caravan's trade route, as rows of civ2-unit's action table. What each mission
@@ -83,7 +85,8 @@ const missionRows = ({ cityGrowthRegistry, cityImprovementRegistry, cityRegistry
         }),
     ], 
     // A lone unit of another player's outside a city, from land or a ship (`spy_unit_mission`), that can be bribed (not
-    //  one with base-unit-action-bribe-unit's `Unbribable` trait, such as a great person).
+    //  one with base-unit-action-bribe-unit's `Unbribable` trait, such as a great person: base-unit-action-rules'
+    //  `bribableOf`, which reads it from the module every release has, so 0.1.0 has every unit bribable).
     bribeUnitCriteria = [
         Action_1.isNeighbouringTile,
         Action_1.hasMovesLeft,
@@ -93,7 +96,7 @@ const missionRows = ({ cityGrowthRegistry, cityImprovementRegistry, cityRegistry
             const units = unitRegistry.getByTile(to);
             return (units.length === 1 &&
                 units[0].player() !== unit.player() &&
-                (0, Unbribable_1.isBribable)(units[0]));
+                isBribable(units[0]));
         }),
     ], cityOn = (to) => cityRegistry.getByTile(to), human = (player) => (0, isHuman_1.default)(player, clientRegistry), governed = (player, ...types) => {
         try {

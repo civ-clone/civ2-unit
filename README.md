@@ -157,7 +157,8 @@ From OpenCiv2 `src/auto/unit_spy.cpp` and `unit_caravan_enter_city` (`unit.cpp:3
     `inciterBecomesFounder` runs just before the capture. Either way the city is captured with the action as the cause
     (civ2-city's `Captured` rules), its units in it and beside it defect (`defectingCauses`), homed there with full
     moves, every order but fortifying (their busy state) cleared, and the inciter counts 2 subversions.
-  - **Bribe a unit** (lone, outside a city, not a Democracy's): `cost × ((gold + 750) / (distance + 2))`, the distance
+  - **Bribe a unit** (lone, outside a city, not a Democracy's, and never a unit with base-unit-action-bribe-unit's
+    `Unbribable` trait, such as a great person): `cost × ((gold + 750) / (distance + 2))`, the distance
     from the owner's Palace to the unit (10 at most under the briber's Communism), halved but for Settlers and
     Engineers. A computer needs the Diplomat's prerequisite, never bribes a Caravan or Freight and pays only up to half
     its gold. The unit is rehomed in the nearest city if that's the briber's, its moves restored and every order

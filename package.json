@@ -111,7 +111,7 @@
     "@civ-clone/base-unit-action-airlift": "^0.1.0",
     "@civ-clone/base-unit-action-attack": "^0.1.10",
     "@civ-clone/base-unit-action-automate": "^0.1.0",
-    "@civ-clone/base-unit-action-bribe-unit": "^0.1.1",
+    "@civ-clone/base-unit-action-bribe-unit": "^0.1.0",
     "@civ-clone/base-unit-action-build-airbase": "^0.1.0",
     "@civ-clone/base-unit-action-build-farmland": "^0.1.1",
     "@civ-clone/base-unit-action-build-fortress": "^0.1.0",

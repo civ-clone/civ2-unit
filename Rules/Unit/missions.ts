@@ -55,6 +55,7 @@ import EstablishEmbassy from '@civ-clone/base-unit-action-establish-embassy/Esta
 import EstablishTradeRoute from '@civ-clone/base-unit-action-establish-trade-route/EstablishTradeRoute';
 import Gold from '@civ-clone/base-city-yield-gold/Gold';
 import Government from '@civ-clone/core-government/Government';
+import { bribableOf } from '@civ-clone/base-unit-action-rules/lib/criteria/diplomat';
 import InciteRevolt from '@civ-clone/base-unit-action-incite-revolt/InciteRevolt';
 import IndustrialSabotage from '@civ-clone/base-unit-action-industrial-sabotage/IndustrialSabotage';
 import InvestigateCity from '@civ-clone/base-unit-action-investigate-city/InvestigateCity';
@@ -108,6 +109,9 @@ export interface MissionRowDependencies {
   unitRegistry: UnitRegistry;
   wonderRegistry: WonderRegistry;
 }
+
+// Whether a unit can be bribed, whichever release of base-unit-action-bribe-unit the game has.
+const isBribable = bribableOf();
 
 /** The rows the Diplomat's and Spy's city and unit missions, and the Caravan's trade route, are offered by. */
 export interface MissionRows {
@@ -183,7 +187,9 @@ export const missionRows = ({
         );
       }),
     ],
-    // A lone unit of another player's outside a city, from land or a ship (`spy_unit_mission`).
+    // A lone unit of another player's outside a city, from land or a ship (`spy_unit_mission`), that can be bribed (not
+    //  one with base-unit-action-bribe-unit's `Unbribable` trait, such as a great person: base-unit-action-rules'
+    //  `bribableOf`, which reads it from the module every release has, so 0.1.0 has every unit bribable).
     bribeUnitCriteria = [
       isNeighbouringTile,
       hasMovesLeft,
@@ -194,7 +200,11 @@ export const missionRows = ({
       new Criterion((unit: Unit, to: Tile): boolean => {
         const units = unitRegistry.getByTile(to);
 
-        return units.length === 1 && units[0].player() !== unit.player();
+        return (
+          units.length === 1 &&
+          units[0].player() !== unit.player() &&
+          isBribable(units[0])
+        );
       }),
     ],
     cityOn = (to: Tile): City => cityRegistry.getByTile(to)!,

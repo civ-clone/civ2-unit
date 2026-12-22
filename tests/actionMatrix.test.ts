@@ -235,8 +235,10 @@ describe('unit actions', function (): void {
     //  civ-clone/web-renderer#1973), in the cells where its earlier criteria hold. 253660 since core-unit 0.1.36 asks a
     //  unit's yield rules only for its own type (civ-clone/web-renderer#1123). 253724 since disembark asks whose units and
     //  city are on the tile (civ-clone/web-renderer#1237). 259708 since a landing on what a treaty partner holds is
-    //  asked about: disembark asks whose land it is last, and its sneak and abort forms what it asks.
-    expect(count).to.equal(259708);
+    //  asked about: disembark asks whose land it is last, and its sneak and abort forms what it asks. 260092 since
+    //  terrain jobs ask the `CanImprove` rules after `Available`, and a bribe whether the unit can be bribed
+    //  (base-unit-action-rules 0.1.13, civ-clone/web-renderer#2113), in the cells where their earlier criteria hold.
+    expect(count).to.equal(260092);
   });
 });
 

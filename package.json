@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/civ2-unit",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Civilization II's units: the 51 types, their traits, roles, stats, costs, build requirements, movement, combat and actions, on shared base rules.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/civ2-unit.git",
@@ -147,7 +147,7 @@
     "@civ-clone/base-unit-action-plant-forest": "^0.1.10",
     "@civ-clone/base-unit-action-plant-nuclear-device": "^0.1.0",
     "@civ-clone/base-unit-action-poison-water": "^0.1.0",
-    "@civ-clone/base-unit-action-rules": "^0.1.11",
+    "@civ-clone/base-unit-action-rules": "^0.1.13",
     "@civ-clone/base-unit-action-sabotage-unit": "^0.1.1",
     "@civ-clone/base-unit-action-sleep": "^0.1.5",
     "@civ-clone/base-unit-action-steal-technology": "^0.1.1",

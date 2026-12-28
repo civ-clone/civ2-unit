@@ -43,6 +43,7 @@ const senate_1 = require("@civ-clone/base-government-senate/lib/senate");
 const ClientRegistry_1 = require("@civ-clone/core-client/ClientRegistry");
 const Contact_1 = require("@civ-clone/base-diplomacy-interaction-contact/Contact");
 const Detonates_1 = require("@civ-clone/base-unit-trait-detonates/Detonates");
+const disbandProduction_1 = require("../../lib/disbandProduction");
 const isHuman_1 = require("@civ-clone/civ2-difficulty/isHuman");
 const treatyLevel_2 = require("@civ-clone/base-diplomacy/lib/treatyLevel");
 const forcedWar_1 = require("./forcedWar");
@@ -641,7 +642,10 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
         {
             name: 'disband',
             criteria: [...disbandCriteria],
-            effect: (unit, to, from = unit.tile()) => new Actions_1.Disband(from, to, unit, ruleRegistry),
+            effect: (unit, to, from = unit.tile()) => {
+                var _a, _b;
+                return new Actions_1.Disband(from, to, unit, ruleRegistry, (_b = (_a = (0, disbandProduction_1.default)(unit, { cityRegistry, clientRegistry })) === null || _a === void 0 ? void 0 : _a.production) !== null && _b !== void 0 ? _b : null);
+            },
         },
         {
             name: 'no-orders',

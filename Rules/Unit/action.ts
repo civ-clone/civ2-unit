@@ -189,6 +189,7 @@ import {
 } from '@civ-clone/core-client/ClientRegistry';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import Detonates from '@civ-clone/base-unit-trait-detonates/Detonates';
+import disbandProduction from '../../lib/disbandProduction';
 import isHuman from '@civ-clone/civ2-difficulty/isHuman';
 import { treatyLevel } from '@civ-clone/base-diplomacy/lib/treatyLevel';
 import { recordTargets } from './forcedWar';
@@ -1327,7 +1328,14 @@ export const getRules = ({
         name: 'disband',
         criteria: [...disbandCriteria],
         effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
-          new Disband(from, to, unit, ruleRegistry),
+          new Disband(
+            from,
+            to,
+            unit,
+            ruleRegistry,
+            disbandProduction(unit, { cityRegistry, clientRegistry })
+              ?.production ?? null
+          ),
       },
 
       {

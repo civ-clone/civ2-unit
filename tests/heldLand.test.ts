@@ -173,6 +173,25 @@ describe("a treaty partner's borders", (): void => {
         expect(unit.actions(to).map((action) => action.constructor.name))
           .to.include('SneakPillage')
           .and.not.include('Pillage');
+
+        // With no borders it's land their city has stopped working, as the unit stands on it, and whoever has the nearest
+        //  city is at war over it. That's us, while our own is nearest.
+        owners.entries().forEach((owner) => owners.unregister(owner));
+
+        expect(unit.actions(to).map((action) => action.constructor.name))
+          .to.include('Pillage')
+          .and.not.include('SneakPillage');
+
+        const partner = game.cities
+          .entries()
+          .find((city) => city.name() === 'Far')!
+          .player();
+
+        addCity(game, partner, from, 'Near');
+
+        expect(unit.actions(to).map((action) => action.constructor.name))
+          .to.include('SneakPillage')
+          .and.not.include('Pillage');
       }
     }
   });

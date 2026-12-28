@@ -196,6 +196,8 @@ import { pillagedOwner } from '../../lib/nearestCity';
 import Player from '@civ-clone/core-player/Player';
 import { River } from '@civ-clone/civ2-world/TerrainFeatures';
 import RoutePlanner from '@civ-clone/base-unit-action-rules/lib/RoutePlanner';
+import MayEnterLand from '@civ-clone/base-diplomacy/Rules/MayEnterLand';
+import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import mayEnterLand from '@civ-clone/base-diplomacy/lib/mayEnterLand';
 import mayBePillaged from '@civ-clone/base-unit-action-pillage/lib/mayBePillaged';
 import Terrain from '@civ-clone/core-terrain/Terrain';
@@ -619,10 +621,44 @@ export const getRules = ({
       },
       trespassed
     ),
-    // Pillaging breaks it all the same, wherever they were let in.
+    // Whose land pillaging `tile` damages: it breaks a treaty wherever they were let in. A city stops working a tile as
+    //  another player's unit stands on it, so one that was let in (`MayEnterLand`), its peace unbroken, would pillage it
+    //  as nobody's, and be at war for it (`pillagedOwner`) unasked.
+    pillagedPartnerOf = (unit: Unit, tile: Tile): Player | null => {
+      const partner = partnerOf(unit, tile);
+
+      if (
+        partner !== null ||
+        unit.hasTrait(NonCombatant) ||
+        workedTileRegistry.getByTile(tile) !== null ||
+        ruleRegistry.get(MayEnterLand).length === 0
+      ) {
+        return partner;
+      }
+
+      const owner = pillagedOwner(cityRegistry, tile);
+
+      return owner !== null &&
+        owner !== unit.player() &&
+        hasTreatyLevel(
+          { interactionRegistry },
+          unit.player(),
+          owner,
+          TreatyLevel.Peace
+        ) &&
+        !hasTreatyLevel(
+          { interactionRegistry },
+          unit.player(),
+          owner,
+          TreatyLevel.Alliance
+        ) &&
+        mayEnterLand({ ruleRegistry }, unit, tile, owner)
+        ? owner
+        : null;
+    },
     { pillagingPartnersLand, notPillagingPartnersLand } = partnerCriteria(
       { unitRegistry },
-      partnerOf
+      pillagedPartnerOf
     ),
     pillageCriteria = buildPillageCriteria(
       { tileImprovementRegistry },
@@ -1253,7 +1289,7 @@ export const getRules = ({
             from,
             to,
             unit,
-            partnerOf(unit, to)!,
+            pillagedPartnerOf(unit, to)!,
             ruleRegistry,
             tileImprovementRegistry,
             turn

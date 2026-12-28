@@ -49,6 +49,8 @@ const forcedWar_1 = require("./forcedWar");
 const nearestCity_1 = require("../../lib/nearestCity");
 const TerrainFeatures_1 = require("@civ-clone/civ2-world/TerrainFeatures");
 const RoutePlanner_1 = require("@civ-clone/base-unit-action-rules/lib/RoutePlanner");
+const MayEnterLand_1 = require("@civ-clone/base-diplomacy/Rules/MayEnterLand");
+const NonCombatant_1 = require("@civ-clone/base-unit-trait-non-combatant/NonCombatant");
 const mayEnterLand_1 = require("@civ-clone/base-diplomacy/lib/mayEnterLand");
 const mayBePillaged_1 = require("@civ-clone/base-unit-action-pillage/lib/mayBePillaged");
 const terrainConversions_1 = require("../../lib/terrainConversions");
@@ -283,8 +285,26 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
                 .filter((unit) => partnerOf(unit, tile) === trespassed(unit, tile)),
         },
     }, trespassed), 
-    // Pillaging breaks it all the same, wherever they were let in.
-    { pillagingPartnersLand, notPillagingPartnersLand } = (0, partners_1.default)({ unitRegistry }, partnerOf), pillageCriteria = (0, pillage_1.pillageCriteria)({ tileImprovementRegistry }, 
+    // Whose land pillaging `tile` damages: it breaks a treaty wherever they were let in. A city stops working a tile as
+    //  another player's unit stands on it, so one that was let in (`MayEnterLand`), its peace unbroken, would pillage it
+    //  as nobody's, and be at war for it (`pillagedOwner`) unasked.
+    pillagedPartnerOf = (unit, tile) => {
+        const partner = partnerOf(unit, tile);
+        if (partner !== null ||
+            unit.hasTrait(NonCombatant_1.default) ||
+            workedTileRegistry.getByTile(tile) !== null ||
+            ruleRegistry.get(MayEnterLand_1.default).length === 0) {
+            return partner;
+        }
+        const owner = (0, nearestCity_1.pillagedOwner)(cityRegistry, tile);
+        return owner !== null &&
+            owner !== unit.player() &&
+            (0, treatyLevel_1.hasTreatyLevel)({ interactionRegistry }, unit.player(), owner, treatyLevel_1.TreatyLevel.Peace) &&
+            !(0, treatyLevel_1.hasTreatyLevel)({ interactionRegistry }, unit.player(), owner, treatyLevel_1.TreatyLevel.Alliance) &&
+            (0, mayEnterLand_1.default)({ ruleRegistry }, unit, tile, owner)
+            ? owner
+            : null;
+    }, { pillagingPartnersLand, notPillagingPartnersLand } = (0, partners_1.default)({ unitRegistry }, pillagedPartnerOf), pillageCriteria = (0, pillage_1.pillageCriteria)({ tileImprovementRegistry }, 
     // An add-on's improvements too (`Pillageable`).
     (0, mayBePillaged_1.default)(ruleRegistry, exports.pillageable)), 
     // Building a fortress or an airbase: never in a city (`unit_terrain_work_finish` builds neither there).
@@ -602,7 +622,7 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
         breaksTreaty({
             name: 'sneak-pillage',
             criteria: [...pillageCriteria, pillagingPartnersLand],
-            effect: (unit, to, from = unit.tile()) => new Actions_1.SneakPillage(from, to, unit, partnerOf(unit, to), ruleRegistry, tileImprovementRegistry, turn),
+            effect: (unit, to, from = unit.tile()) => new Actions_1.SneakPillage(from, to, unit, pillagedPartnerOf(unit, to), ruleRegistry, tileImprovementRegistry, turn),
         }),
         {
             name: 'fortify',

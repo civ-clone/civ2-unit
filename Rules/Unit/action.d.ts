@@ -52,6 +52,14 @@ export declare const treatyPartnerOf: (
     interactionRegistry: InteractionRegistry;
   }
 ) => (unit: Unit, tile: Tile) => Player | null;
+/**
+ * `partnerOf`, but for a partner whose land the game's rules let `unit` onto without breaking the treaty
+ *  (base-diplomacy's `MayEnterLand`, an add-on's say: none of the original's rules let anyone).
+ */
+export declare const notLetIn: (
+  partnerOf: (unit: Unit, tile: Tile) => Player | null,
+  ruleRegistry: RuleRegistry
+) => (unit: Unit, tile: Tile) => Player | null;
 export interface ActionDependencies {
   cityGrowthRegistry?: CityGrowthRegistry;
   clientRegistry?: ClientRegistry;

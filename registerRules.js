@@ -114,11 +114,11 @@ const register = (game) => {
         removedOnActivate: [Fortified_1.default],
         // Missiles go aboard a submarine as a `SingleUse` unit.
         stowable: [Land_1.default, Air_1.default, SingleUse_1.default],
-        partnerOf: (0, action_1.treatyPartnerOf)({
+        partnerOf: (0, action_1.notLetIn)((0, action_1.treatyPartnerOf)({
             interactionRegistry: game.interactions,
             tileImprovementRegistry: game.tileImprovements,
             workedTileRegistry: game.workedTiles,
-        }),
+        }), game.rules),
         shortStep: exports.shortStep,
         sparesStack: (0, defeated_1.sparesStack)(game.tileImprovements),
     });

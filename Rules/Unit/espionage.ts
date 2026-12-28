@@ -118,6 +118,7 @@ import TechnologyStolen from '@civ-clone/base-unit-action-steal-technology/Rules
 import Unit from '@civ-clone/core-unit/Unit';
 import { canEnter } from '@civ-clone/core-unit/Rules/CanEnter';
 import UnitBribed from '@civ-clone/base-unit-action-bribe-unit/Rules/UnitBribed';
+import canGainCity from '@civ-clone/core-city/lib/canGainCity';
 import Captured from '@civ-clone/core-city/Rules/Captured';
 import Transferred from '@civ-clone/core-city/Rules/Transferred';
 import { Food } from '@civ-clone/civ2-city/Yields';
@@ -812,13 +813,18 @@ export const getRules = ({
     // Inciting a revolt, paid for (`unit_spy.cpp:825-846`): a computer player pays only with twice the price in hand
     //  (the original's `double_cost <= gold`); the inciter counts 2 subversions; at the doubled price it becomes the
     //  city's founder (`inciterBecomesFounder`) just before the city changes hands, with the action as the cause, for
-    //  the `Captured` rules (civ2-city: the forced war, the incident, defection).
+    //  the `Captured` rules (civ2-city: the forced war, the incident, defection). A player who can't come by another
+    //  city (`CanGainCity`) is asked for nothing: the mission may have been offered before they had as many as they may.
     new RevoltIncited(
       'civ2-unit:revolt-incited/capture',
       new Effect((unit: Unit, city: City, action: InciteRevolt): boolean => {
         const inciter = unit.player(),
           victim = city.player(),
           cost = action.cost();
+
+        if (!canGainCity(city, inciter, ruleRegistry)) {
+          return false;
+        }
 
         if (!human(inciter) && gold(inciter) < cost * 2) {
           return false;

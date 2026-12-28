@@ -37,6 +37,7 @@ import City from '@civ-clone/core-city/City';
 import { Plastics } from '@civ-clone/civ2-science/Advances';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import CityWalls from '@civ-clone/base-city-improvement-citywalls/CityWalls';
+import CanGainCity from '@civ-clone/core-city/Rules/CanGainCity';
 import Client from '@civ-clone/core-client/Client';
 import Courthouse from '@civ-clone/base-city-improvement-courthouse/Courthouse';
 import Detonated from '@civ-clone/base-unit-action-nuclear-attack/Rules/Detonated';
@@ -59,7 +60,7 @@ import { GrantPromotion } from '@civ-clone/core-unit-promotion/Rules/GrantPromot
 import dependenciesOf from '@civ-clone/civ2-diplomacy/lib/dependenciesOf';
 import espionage from '../Rules/Unit/espionage';
 import { expect } from 'chai';
-import { investigated } from '../lib/missionRecords';
+import { investigated, subversions } from '../lib/missionRecords';
 import { Food } from '@civ-clone/civ2-city/Yields';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
 import { robbed } from '../Rules/Unit/espionage';
@@ -618,6 +619,55 @@ describe('missions', function (): void {
     government.set(new Democracy());
     democracy.game.playerGovernments.register(government);
     expect(names(other, democracy.at(2, 1))).to.not.include('InciteRevolt');
+  });
+
+  it("offers no incite, at either price, to a player who can't gain the city, and to anyone else as before", async (): Promise<void> => {
+    const { game, enemy, unit: spy, at, player } = await mission(Spy, 'person');
+
+    game.interactions.register(
+      new Peace(player, enemy, new Never(), game.rules) as never
+    );
+
+    let limited: Player | null = null;
+
+    game.rules.register(
+      new CanGainCity(
+        new Effect((city: City, gainer: Player): boolean => gainer !== limited)
+      )
+    );
+
+    expect(names(spy, at(2, 1))).to.include.members([
+      'InciteRevolt',
+      'SubvertCity',
+    ]);
+
+    limited = player;
+
+    expect(names(spy, at(2, 1)))
+      .to.include('SneakStealTechnology')
+      .and.not.include.oneOf(['InciteRevolt', 'SubvertCity']);
+  });
+
+  it('takes no gold for a city the inciter can no longer gain, though it was offered', async (): Promise<void> => {
+    const {
+        game,
+        city,
+        enemy,
+        unit: spy,
+        at,
+        player,
+      } = await mission(Spy, 'person'),
+      incite = find(spy, at(2, 1), 'InciteRevolt')!;
+
+    withRng(game, draws(0.9));
+    game.rules.register(new CanGainCity(new Effect((): boolean => false)));
+    incite.perform();
+
+    expect(
+      game.playerTreasuries.getByPlayerAndType(player, Gold).value()
+    ).to.equal(1000);
+    expect(city.player()).to.equal(enemy);
+    expect(subversions(player, game.pendingEffects)).to.equal(0);
   });
 
   it('offers a person under a treaty the doubled price, and the warned forms of theft and sabotage', async (): Promise<void> => {

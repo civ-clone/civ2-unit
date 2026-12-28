@@ -47,6 +47,7 @@ const SubvertCity_1 = require("@civ-clone/base-unit-action-incite-revolt/Subvert
 const TechnologyStolen_1 = require("@civ-clone/base-unit-action-steal-technology/Rules/TechnologyStolen");
 const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
 const UnitBribed_1 = require("@civ-clone/base-unit-action-bribe-unit/Rules/UnitBribed");
+const canGainCity_1 = require("@civ-clone/core-city/lib/canGainCity");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
 const Transferred_1 = require("@civ-clone/core-city/Rules/Transferred");
 const Yields_1 = require("@civ-clone/civ2-city/Yields");
@@ -403,9 +404,13 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
         // Inciting a revolt, paid for (`unit_spy.cpp:825-846`): a computer player pays only with twice the price in hand
         //  (the original's `double_cost <= gold`); the inciter counts 2 subversions; at the doubled price it becomes the
         //  city's founder (`inciterBecomesFounder`) just before the city changes hands, with the action as the cause, for
-        //  the `Captured` rules (civ2-city: the forced war, the incident, defection).
+        //  the `Captured` rules (civ2-city: the forced war, the incident, defection). A player who can't come by another
+        //  city (`CanGainCity`) is asked for nothing: the mission may have been offered before they had as many as they may.
         new RevoltIncited_1.default('civ2-unit:revolt-incited/capture', new Effect_1.default((unit, city, action) => {
             const inciter = unit.player(), victim = city.player(), cost = action.cost();
+            if (!(0, canGainCity_1.default)(city, inciter, ruleRegistry)) {
+                return false;
+            }
             if (!human(inciter) && gold(inciter) < cost * 2) {
                 return false;
             }

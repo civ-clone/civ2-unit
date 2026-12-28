@@ -35,6 +35,7 @@ const UnitedNations_1 = require("@civ-clone/base-wonder-unitednations/UnitedNati
 const BribeUnit_1 = require("@civ-clone/base-unit-action-bribe-unit/BribeUnit");
 const advances_1 = require("@civ-clone/civ2-science/data/advances");
 const cityStatus_1 = require("@civ-clone/base-city-happiness-status/lib/cityStatus");
+const canGainCity_1 = require("@civ-clone/core-city/lib/canGainCity");
 const capitalLink_1 = require("@civ-clone/civ2-city/lib/capitalLink");
 const founder_1 = require("@civ-clone/civ2-city/lib/founder");
 const isHuman_1 = require("@civ-clone/civ2-difficulty/isHuman");
@@ -135,10 +136,14 @@ const missionRows = ({ cityGrowthRegistry, cityImprovementRegistry, cityRegistry
         cityGrowthRegistry.getByCity(cityOn(to)).size() > 1), canPlant = new Criterion_1.default((unit) => knows(unit.player(), Rocketry_1.default) &&
         knows(unit.player(), NuclearFission_1.default) &&
         manhattanProjectBuilt()), 
-    // Not a Democracy's, nor with the agent within 2 of its Palace (`unit_spy.cpp:745-757`).
+    // Not a Democracy's, nor with the agent within 2 of its Palace (`unit_spy.cpp:745-757`), nor by a player the game's
+    //  rules don't let come by another city (core-city's `CanGainCity`: an add-on's limit, say), who would pay for a
+    //  city it couldn't keep.
     canIncite = new Criterion_1.default((unit, to, from = unit.tile()) => {
         const owner = cityOn(to).player();
-        return (!governed(owner, Democracy_1.default) && distanceToCapital(owner, from) >= 2);
+        return (!governed(owner, Democracy_1.default) &&
+            distanceToCapital(owner, from) >= 2 &&
+            (0, canGainCity_1.default)(cityOn(to), unit.player(), ruleRegistry));
     }), costToIncite = (unit, to, from = unit.tile()) => {
         const city = cityOn(to), owner = city.player();
         return (0, espionage_1.inciteCost)({

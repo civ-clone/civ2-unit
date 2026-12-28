@@ -80,6 +80,7 @@ import BribeUnit from '@civ-clone/base-unit-action-bribe-unit/BribeUnit';
 import Advance from '@civ-clone/core-science/Advance';
 import { advances } from '@civ-clone/civ2-science/data/advances';
 import { cityStatus } from '@civ-clone/base-city-happiness-status/lib/cityStatus';
+import canGainCity from '@civ-clone/core-city/lib/canGainCity';
 import { diagonalDistance } from '@civ-clone/civ2-city/lib/capitalLink';
 import { founderOf } from '@civ-clone/civ2-city/lib/founder';
 import isHuman from '@civ-clone/civ2-difficulty/isHuman';
@@ -292,13 +293,17 @@ export const missionRows = ({
         knows(unit.player(), NuclearFission) &&
         manhattanProjectBuilt()
     ),
-    // Not a Democracy's, nor with the agent within 2 of its Palace (`unit_spy.cpp:745-757`).
+    // Not a Democracy's, nor with the agent within 2 of its Palace (`unit_spy.cpp:745-757`), nor by a player the game's
+    //  rules don't let come by another city (core-city's `CanGainCity`: an add-on's limit, say), who would pay for a
+    //  city it couldn't keep.
     canIncite = new Criterion(
       (unit: Unit, to: Tile, from: Tile = unit.tile()): boolean => {
         const owner = cityOn(to).player();
 
         return (
-          !governed(owner, Democracy) && distanceToCapital(owner, from) >= 2
+          !governed(owner, Democracy) &&
+          distanceToCapital(owner, from) >= 2 &&
+          canGainCity(cityOn(to), unit.player(), ruleRegistry)
         );
       }
     ),

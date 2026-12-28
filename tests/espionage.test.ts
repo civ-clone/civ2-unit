@@ -59,6 +59,7 @@ import Veteran from '@civ-clone/base-unit-improvement-veteran/UnitImprovements/V
 import { GrantPromotion } from '@civ-clone/core-unit-promotion/Rules/GrantPromotion';
 import dependenciesOf from '@civ-clone/civ2-diplomacy/lib/dependenciesOf';
 import espionage from '../Rules/Unit/espionage';
+import TheftAtRandom from '../Rules/Unit/TheftAtRandom';
 import { expect } from 'chai';
 import { investigated, subversions } from '../lib/missionRecords';
 import { Food } from '@civ-clone/civ2-city/Yields';
@@ -469,6 +470,28 @@ describe('missions', function (): void {
         }
       ).targets()
     ).to.deep.equal([]);
+  });
+
+  it('takes what a `TheftAtRandom` rule says in place of the walk, and nothing where it says nothing', async (): Promise<void> => {
+    const stolen = [Alphabet, null].map(async (choice) => {
+      const { game, enemy, unit, at, player } = await mission(
+        Diplomat,
+        'computer'
+      );
+
+      [Alphabet, BronzeWorking].forEach((AdvanceType) =>
+        game.playerResearch.getByPlayer(enemy).addAdvance(AdvanceType)
+      );
+      game.rules.register(new TheftAtRandom(new Effect(() => choice)));
+      find(unit, at(2, 1), 'StealTechnology')!.perform();
+
+      return game.playerResearch
+        .getByPlayer(player)
+        .complete()
+        .map((advance) => advance.sourceClass());
+    });
+
+    expect(await Promise.all(stolen)).to.deep.equal([[Alphabet], []]);
   });
 
   it('detects a random theft: the thief stays with no moves, nothing stolen', async (): Promise<void> => {

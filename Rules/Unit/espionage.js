@@ -49,6 +49,7 @@ const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
 const UnitBribed_1 = require("@civ-clone/base-unit-action-bribe-unit/Rules/UnitBribed");
 const canGainCity_1 = require("@civ-clone/core-city/lib/canGainCity");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
+const TheftAtRandom_1 = require("./TheftAtRandom");
 const Transferred_1 = require("@civ-clone/core-city/Rules/Transferred");
 const Yields_1 = require("@civ-clone/civ2-city/Yields");
 const Actions_1 = require("../../Actions");
@@ -143,10 +144,16 @@ const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowth
     }, 
     // The advance a theft takes and the building a random sabotage takes, each walked from a slot drawn as the mission
     //  starts, before any caught check or detection and whatever comes of them (`unit_spy.cpp:352-366`, `:459-468`).
-    theft = new WeakMap(), sabotage = new WeakMap(), theftAtRandom = (thief, victim) => (0, spaceRaceTheft_1.default)(thief, victim, randomNumberGenerator, {
-        diplomacy,
-        playerResearchRegistry,
-    }), theftOf = (unit, city, mission) => theft.has(mission)
+    theft = new WeakMap(), sabotage = new WeakMap(), theftAtRandom = (thief, victim) => {
+        // A rule's choice in place of the original's walk: none here has one.
+        const [chosen] = ruleRegistry.process(TheftAtRandom_1.default, thief, victim);
+        return chosen !== undefined
+            ? chosen
+            : (0, spaceRaceTheft_1.default)(thief, victim, randomNumberGenerator, {
+                diplomacy,
+                playerResearchRegistry,
+            });
+    }, theftOf = (unit, city, mission) => theft.has(mission)
         ? theft.get(mission)
         : theftAtRandom(unit.player(), city.player()), 
     // Whether a planted device's Spy was a veteran, read before the blast destroys it.

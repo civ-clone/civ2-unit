@@ -120,6 +120,7 @@ import { canEnter } from '@civ-clone/core-unit/Rules/CanEnter';
 import UnitBribed from '@civ-clone/base-unit-action-bribe-unit/Rules/UnitBribed';
 import canGainCity from '@civ-clone/core-city/lib/canGainCity';
 import Captured from '@civ-clone/core-city/Rules/Captured';
+import TheftAtRandom from './TheftAtRandom';
 import Transferred from '@civ-clone/core-city/Rules/Transferred';
 import { Food } from '@civ-clone/civ2-city/Yields';
 import { Embark, Move } from '../../Actions';
@@ -321,11 +322,17 @@ export const getRules = ({
     //  starts, before any caught check or detection and whatever comes of them (`unit_spy.cpp:352-366`, `:459-468`).
     theft = new WeakMap<Action, typeof Advance | null>(),
     sabotage = new WeakMap<Action, typeof CityImprovement | null>(),
-    theftAtRandom = (thief: Player, victim: Player): typeof Advance | null =>
-      randomTheft(thief, victim, randomNumberGenerator, {
-        diplomacy,
-        playerResearchRegistry,
-      }),
+    theftAtRandom = (thief: Player, victim: Player): typeof Advance | null => {
+      // A rule's choice in place of the original's walk: none here has one.
+      const [chosen] = ruleRegistry.process(TheftAtRandom, thief, victim);
+
+      return chosen !== undefined
+        ? chosen
+        : randomTheft(thief, victim, randomNumberGenerator, {
+            diplomacy,
+            playerResearchRegistry,
+          });
+    },
     theftOf = (
       unit: Unit,
       city: City,

@@ -135,7 +135,8 @@ From OpenCiv2 `src/auto/unit_spy.cpp` and `unit_caravan_enter_city` (`unit.cpp:3
   - **Theft:** a Diplomat once per city (any thief's `AdvanceStolen`, which a change of owner clears), a Spy also at a
     robbed city; a computer only while there's something to take, and a person who finds nothing pays a move. The
     advance is walked over `@CIVILIZE`'s 100 slots from a `rand % 100` drawn as the mission starts, before any caught
-    check or detection. A person's Spy at a city not
+    check or detection (a `TheftAtRandom` rule of another package's chooses instead, as `civ2-enhanced`'s does). A
+    person's Spy at a city not
     yet robbed may choose the advance (`MissionTargets`): a caught check, then the hard escape. A Spy at a robbed city
     makes a caught check and the hard escape too. Each Diplomat or Spy in the city detects a random theft at 20, 40 or
     60 in 100 (Diplomat, Spy, veteran Spy): the thief stays, its moves spent, and nothing more happens.

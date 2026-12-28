@@ -292,7 +292,6 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
         const partner = partnerOf(unit, tile);
         if (partner !== null ||
             unit.hasTrait(NonCombatant_1.default) ||
-            workedTileRegistry.getByTile(tile) !== null ||
             ruleRegistry.get(MayEnterLand_1.default).length === 0) {
             return partner;
         }

@@ -16,6 +16,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import { TileOwnerRegistry } from '@civ-clone/core-territory/TileOwner';
 import Unit from '@civ-clone/core-unit/Unit';
 import Effect from '@civ-clone/core-rule/Effect';
+import WorkedTile from '@civ-clone/core-city/WorkedTile';
 import { expect } from 'chai';
 
 // What a treaty partner holds, in a game with borders (core-territory; the Culture add-on), is kept off by land and by
@@ -188,6 +189,20 @@ describe("a treaty partner's borders", (): void => {
           .player();
 
         addCity(game, partner, from, 'Near');
+
+        expect(unit.actions(to).map((action) => action.constructor.name))
+          .to.include('SneakPillage')
+          .and.not.include('Pillage');
+
+        // Even where a city of ours works it.
+        game.workedTiles.register(
+          new WorkedTile(
+            to,
+            game.cities
+              .entries()
+              .find((city) => city.player() === unit.player())!
+          )
+        );
 
         expect(unit.actions(to).map((action) => action.constructor.name))
           .to.include('SneakPillage')

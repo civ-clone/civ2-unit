@@ -630,7 +630,6 @@ export const getRules = ({
       if (
         partner !== null ||
         unit.hasTrait(NonCombatant) ||
-        workedTileRegistry.getByTile(tile) !== null ||
         ruleRegistry.get(MayEnterLand).length === 0
       ) {
         return partner;

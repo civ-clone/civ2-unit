@@ -44,7 +44,10 @@ const ClientRegistry_1 = require("@civ-clone/core-client/ClientRegistry");
 const Contact_1 = require("@civ-clone/base-diplomacy-interaction-contact/Contact");
 const Detonates_1 = require("@civ-clone/base-unit-trait-detonates/Detonates");
 const disbandProduction_1 = require("../../lib/disbandProduction");
+const GameDifficultyRegistry_1 = require("@civ-clone/core-difficulty/GameDifficultyRegistry");
+const level_1 = require("@civ-clone/civ2-difficulty/level");
 const isHuman_1 = require("@civ-clone/civ2-difficulty/isHuman");
+const lateGame_1 = require("@civ-clone/civ2-difficulty/lib/lateGame");
 const treatyLevel_2 = require("@civ-clone/base-diplomacy/lib/treatyLevel");
 const forcedWar_1 = require("./forcedWar");
 const nearestCity_1 = require("../../lib/nearestCity");
@@ -178,7 +181,18 @@ const rowOf = (unit) => rows.get(unit.constructor);
 exports.ALLIED_REPAIR_ACTION_RULE = (0, actionRules_1.actionId)('civ2-unit', 'allied-repair');
 /** The rule that airlifts a land unit between two cities with an Airport. */
 exports.AIRLIFT_ACTION_RULE = (0, actionRules_1.actionId)('civ2-unit', 'airlift');
-const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRegistry = ClientRegistry_1.instance, cityImprovementRegistry = CityImprovementRegistry_1.instance, cityNameRegistry = CityNameRegistry_1.instance, cityRegistry = CityRegistry_1.instance, engine = Engine_1.instance, interactionRegistry = InteractionRegistry_1.instance, pathFinderRegistry = PathFinderRegistry_1.instance, pendingEffectRegistry = PendingEffectRegistry_1.instance, playerGovernmentRegistry = PlayerGovernmentRegistry_1.instance, playerRegistry = PlayerRegistry_1.instance, playerResearchRegistry = PlayerResearchRegistry_1.instance, playerTreasuryRegistry = PlayerTreasuryRegistry_1.instance, randomNumberGenerator = core_random_1.instance, requirementRegistry = RequirementRegistry_1.instance, ruleRegistry = RuleRegistry_1.instance, strategyNoteRegistry = StrategyNoteRegistry_1.instance, strategyRegistry = StrategyRegistry_1.instance, terrainFeatureRegistry = TerrainFeatureRegistry_1.instance, tileImprovementRegistry = TileImprovementRegistry_1.instance, transportRegistry = TransportRegistry_1.instance, turn = Turn_1.instance, unitImprovementRegistry = UnitImprovementRegistry_1.instance, unitRegistry = UnitRegistry_1.instance, wonderRegistry = WonderRegistry_1.instance, workedTileRegistry = WorkedTileRegistry_1.instance, manhattanProjectBuilt = (0, manhattanProject_1.default)(wonderRegistry, cityImprovementRegistry), } = {}) => {
+const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRegistry = ClientRegistry_1.instance, cityImprovementRegistry = CityImprovementRegistry_1.instance, cityNameRegistry = CityNameRegistry_1.instance, cityRegistry = CityRegistry_1.instance, engine = Engine_1.instance, gameDifficultyRegistry = GameDifficultyRegistry_1.instance, interactionRegistry = InteractionRegistry_1.instance, pathFinderRegistry = PathFinderRegistry_1.instance, pendingEffectRegistry = PendingEffectRegistry_1.instance, playerGovernmentRegistry = PlayerGovernmentRegistry_1.instance, playerRegistry = PlayerRegistry_1.instance, playerResearchRegistry = PlayerResearchRegistry_1.instance, playerTreasuryRegistry = PlayerTreasuryRegistry_1.instance, randomNumberGenerator = core_random_1.instance, requirementRegistry = RequirementRegistry_1.instance, ruleRegistry = RuleRegistry_1.instance, strategyNoteRegistry = StrategyNoteRegistry_1.instance, strategyRegistry = StrategyRegistry_1.instance, terrainFeatureRegistry = TerrainFeatureRegistry_1.instance, tileImprovementRegistry = TileImprovementRegistry_1.instance, transportRegistry = TransportRegistry_1.instance, turn = Turn_1.instance, unitImprovementRegistry = UnitImprovementRegistry_1.instance, unitRegistry = UnitRegistry_1.instance, wonderRegistry = WonderRegistry_1.instance, workedTileRegistry = WorkedTileRegistry_1.instance, manhattanProjectBuilt = (0, manhattanProject_1.default)(wonderRegistry, cityImprovementRegistry), } = {}) => {
+    // A computer player's shield rows now, for what a unit it disbands is worth to its city (`lib/disbandProduction`).
+    const late = (0, lateGame_1.default)({
+        cityImprovementRegistry,
+        clientRegistry,
+        gameDifficultyRegistry,
+        playerRegistry,
+        playerResearchRegistry,
+        ruleRegistry,
+        turn,
+        wonderRegistry,
+    }), computerRows = () => (0, level_1.shieldRows)((0, level_1.levelOf)(gameDifficultyRegistry), false, late());
     // Allies (`TREATY_ALLIANCE`): one can't attack the other (`diplo_confirm_attack`), its units exert no zone of control
     //  on the other's (`tile_zoc_unit_adjacent`), and its land is no treaty partner's to trespass on.
     const allied = (player, other) => player !== other &&
@@ -644,7 +658,11 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, clientRe
             criteria: [...disbandCriteria],
             effect: (unit, to, from = unit.tile()) => {
                 var _a, _b;
-                return new Actions_1.Disband(from, to, unit, ruleRegistry, (_b = (_a = (0, disbandProduction_1.default)(unit, { cityRegistry, clientRegistry })) === null || _a === void 0 ? void 0 : _a.production) !== null && _b !== void 0 ? _b : null);
+                return new Actions_1.Disband(from, to, unit, ruleRegistry, (_b = (_a = (0, disbandProduction_1.default)(unit, {
+                    cityRegistry,
+                    clientRegistry,
+                    computerRows,
+                })) === null || _a === void 0 ? void 0 : _a.production) !== null && _b !== void 0 ? _b : null);
             },
         },
         {

@@ -1,8 +1,8 @@
 import { FlagRegistries } from '@civ-clone/civ2-diplomacy/lib/flags';
 import { ClientRegistry } from '@civ-clone/core-client/ClientRegistry';
 import { InteractionRegistry } from '@civ-clone/core-diplomacy/InteractionRegistry';
+import BattleStrength from '@civ-clone/base-unit-action-attack/Rules/BattleStrength';
 import Player from '@civ-clone/core-player/Player';
-import Strength from '@civ-clone/core-unit/Rules/Strength';
 /** What an attack that breaks a treaty, or starts a war undeclared, is multiplied by. */
 export declare const TREATY_BREAKING_MULTIPLIER = 2;
 /**
@@ -17,5 +17,5 @@ export declare const isSurprise: (
 export declare const getRules: (
   interactionRegistry?: InteractionRegistry,
   clientRegistry?: ClientRegistry
-) => Strength[];
+) => BattleStrength[];
 export default getRules;

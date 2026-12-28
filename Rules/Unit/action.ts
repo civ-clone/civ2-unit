@@ -190,7 +190,13 @@ import {
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import Detonates from '@civ-clone/base-unit-trait-detonates/Detonates';
 import disbandProduction from '../../lib/disbandProduction';
+import {
+  GameDifficultyRegistry,
+  instance as gameDifficultyRegistryInstance,
+} from '@civ-clone/core-difficulty/GameDifficultyRegistry';
+import { levelOf, shieldRows } from '@civ-clone/civ2-difficulty/level';
 import isHuman from '@civ-clone/civ2-difficulty/isHuman';
+import lateGame from '@civ-clone/civ2-difficulty/lib/lateGame';
 import { treatyLevel } from '@civ-clone/base-diplomacy/lib/treatyLevel';
 import { recordTargets } from './forcedWar';
 import { pillagedOwner } from '../../lib/nearestCity';
@@ -373,6 +379,7 @@ export interface ActionDependencies {
   cityNameRegistry?: CityNameRegistry;
   cityRegistry?: CityRegistry;
   engine?: Engine;
+  gameDifficultyRegistry?: GameDifficultyRegistry;
   interactionRegistry?: InteractionRegistry;
   pathFinderRegistry?: PathFinderRegistry;
   manhattanProjectBuilt?: () => boolean;
@@ -419,6 +426,7 @@ export const getRules = ({
   cityNameRegistry = cityNameRegistryInstance,
   cityRegistry = cityRegistryInstance,
   engine = engineInstance,
+  gameDifficultyRegistry = gameDifficultyRegistryInstance,
   interactionRegistry = interactionRegistryInstance,
   pathFinderRegistry = pathFinderRegistryInstance,
   pendingEffectRegistry = pendingEffectRegistryInstance,
@@ -444,6 +452,20 @@ export const getRules = ({
     cityImprovementRegistry
   ),
 }: ActionDependencies = {}): Action[] => {
+  // A computer player's shield rows now, for what a unit it disbands is worth to its city (`lib/disbandProduction`).
+  const late = lateGame({
+      cityImprovementRegistry,
+      clientRegistry,
+      gameDifficultyRegistry,
+      playerRegistry,
+      playerResearchRegistry,
+      ruleRegistry,
+      turn,
+      wonderRegistry,
+    }),
+    computerRows = (): number =>
+      shieldRows(levelOf(gameDifficultyRegistry), false, late());
+
   // Allies (`TREATY_ALLIANCE`): one can't attack the other (`diplo_confirm_attack`), its units exert no zone of control
   //  on the other's (`tile_zoc_unit_adjacent`), and its land is no treaty partner's to trespass on.
   const allied = (player: Player, other: Player): boolean =>
@@ -1333,8 +1355,11 @@ export const getRules = ({
             to,
             unit,
             ruleRegistry,
-            disbandProduction(unit, { cityRegistry, clientRegistry })
-              ?.production ?? null
+            disbandProduction(unit, {
+              cityRegistry,
+              clientRegistry,
+              computerRows,
+            })?.production ?? null
           ),
       },
 

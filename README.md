@@ -44,8 +44,9 @@ the lifecycle rules and the action table.
   there is some (`Rules/Unit/detonatedImprovements`, `nuclear_blast`). An airbase stands: the original's test is for a
   fortress alone.
 - **Breaking a treaty:** an attack on a person's unit is doubled under a ceasefire or peace, or where the two have met
-  and aren't at war (`Rules/Unit/treatyBreakingAttack`, `unit_resolve_attack_break_treaty`). `strength` answers the
-  battle and the AI's estimate alike, where the original's estimate leaves it out.
+  and aren't at war (`Rules/Unit/treatyBreakingAttack`, `unit_resolve_attack_break_treaty`). It's a
+  `BattleStrength` rule: part of the battle and of the winner's chance of becoming a veteran, but not of `strength`, so a
+  computer player's estimate leaves it out, as the original's does.
 
 ## Healing, fuel and moves
 
@@ -57,9 +58,10 @@ the lifecycle rules and the action table.
 - **Damaged movement:** moves × hit points left, in thirds, rounded up to a whole move, at least 1 on land and 2 at sea;
   aircraft aren't slowed (`unit_max_moves`).
 - **Nuclear Power:** its player's ships have 1 more move, before damage slows them (`Rules/Unit/nuclearPower`).
-- **Disbanding in a city:** a person's unit adds half its `@UNITS` cost to what the city is building
-  (`lib/disbandProduction`, `unit_cmd_disband`); the order's `production` says how much first. What's aboard adds
-  nothing, and nor does a unit a computer player gets rid of.
+- **Disbanding in a city:** a unit adds half its `@UNITS` cost to what the city is building
+  (`lib/disbandProduction`, `unit_cmd_disband`); the order's `production` says how much first. A computer player's counts
+  at its city's own shield rows (`ai_assess_unit_upgrade`). What's aboard adds nothing, and nor does a unit lost because
+  its home can't support it.
 - **Fuel** (`Rules/Unit/fuel`, base-unit-fuel, `unit_move_dir_air_fuel`): counted when an aircraft runs out of moves
   away from its player's city, an airbase or a carrier (a missile also a submarine); it crashes at its range, and the
   client hears `unit:out-of-fuel`. Helicopters (range 0) need none.

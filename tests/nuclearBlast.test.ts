@@ -19,9 +19,9 @@ import { expect } from 'chai';
 
 type Improvements = (typeof TileImprovement)[];
 
-// What's left on the tile of a blast, whose draws are all `draw`: below ½ takes what ½ takes.
+// What's left on the tile of a blast, whose draws are all `draw`, or what it gives: below ½ takes what ½ takes.
 const left = async (
-  draw: number,
+  draw: number | (() => number),
   improvements: Improvements
 ): Promise<string[]> => {
   const { game, player, at } = await setUp(),
@@ -32,7 +32,7 @@ const left = async (
   // The registered rule, with the draws given.
   const [rule] = detonatedImprovements({
     cityRegistry: game.cities,
-    randomNumberGenerator: () => draw,
+    randomNumberGenerator: typeof draw === 'number' ? () => draw : draw,
     ruleRegistry: game.rules,
     tileImprovementRegistry: game.tileImprovements,
   });
@@ -62,6 +62,66 @@ describe('what a nuclear blast takes off the land (`nuclear_blast`)', function (
       'Road',
     ]);
     expect(await left(0.5, [Irrigation])).to.deep.equal(['Irrigation']);
+  });
+
+  it('draws for the railroad, the mine and the irrigation apart, in that order', async (): Promise<void> => {
+    const draws = (...values: number[]): (() => number) => {
+        let next = 0;
+
+        // The same three for each of the nine tiles.
+        return () => values[next++ % 3];
+      },
+      mined = [Road, Railroad, Mine];
+
+    expect(await left(draws(0, 0.9, 0.9), mined)).to.deep.equal([
+      'Mine',
+      'Road',
+    ]);
+    expect(await left(draws(0.9, 0, 0.9), mined)).to.deep.equal([
+      'Railroad',
+      'Road',
+    ]);
+    expect(await left(draws(0.9, 0.9, 0), mined)).to.deep.equal([
+      'Mine',
+      'Railroad',
+      'Road',
+    ]);
+    // A tile is mined or irrigated, never both.
+    expect(await left(draws(0.9, 0, 0.9), [Irrigation])).to.deep.equal([
+      'Irrigation',
+    ]);
+    expect(await left(draws(0.9, 0.9, 0), [Irrigation])).to.deep.equal([]);
+  });
+
+  it('is fixed by the game’s seed', async (): Promise<void> => {
+    const blast = async (seed: number): Promise<string[]> => {
+      const { game, player, at } = await setUp(undefined, seed),
+        area = [at(4, 4), ...at(4, 4).getNeighbours()];
+
+      area.forEach((tile) => {
+        new Road(tile, game.rules);
+        new Railroad(tile, game.rules);
+        new Mine(tile, game.rules);
+      });
+      game.rules.process(
+        Detonated,
+        new Nuclear(null, player, at(1, 9), game.rules),
+        at(4, 4)
+      );
+
+      return area.map((tile) =>
+        game.tileImprovements
+          .getByTile(tile)
+          .map((improvement) => improvement.constructor.name)
+          .sort()
+          .join()
+      );
+    };
+
+    const first = await blast(1);
+
+    expect(await blast(1)).to.deep.equal(first);
+    expect(await blast(2)).to.not.deep.equal(first);
   });
 
   it('takes only the farmland off farmland', async (): Promise<void> => {

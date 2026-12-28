@@ -133,6 +133,7 @@ const register = (game) => {
         cityNameRegistry: game.cityNames,
         cityRegistry: game.cities,
         engine: game.engine,
+        gameDifficultyRegistry: game.difficulty,
         interactionRegistry: game.interactions,
         pathFinderRegistry: game.pathFinders,
         pendingEffectRegistry: game.pendingEffects,

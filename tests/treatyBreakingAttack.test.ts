@@ -2,28 +2,33 @@ import { Archer, Knight } from '../Units';
 import { Setting, setUp } from './lib/game';
 import { describe, it } from 'mocha';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
-import { Attack, Defence } from '@civ-clone/core-unit/Yields';
+import { Attack } from '@civ-clone/core-unit/Yields';
 import AttackAction from '@civ-clone/base-unit-action-attack/Attack';
+import Alliance from '@civ-clone/base-diplomacy-declaration-alliance/Alliance';
 import { BROKEN, setFlag } from '@civ-clone/civ2-diplomacy/lib/flags';
 import Barbarian from '@civ-clone/base-civilization-barbarian/Barbarian';
 import Ceasefire from '@civ-clone/base-diplomacy-declaration-ceasefire/Ceasefire';
 import Client from '@civ-clone/core-client/Client';
+import CombatResolver, {
+  CombatResult,
+} from '@civ-clone/core-unit/Rules/CombatResolver';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import Effect from '@civ-clone/core-rule/Effect';
 import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Priority from '@civ-clone/core-rule/Priority';
-import Strength from '@civ-clone/core-unit/Rules/Strength';
 import Unit from '@civ-clone/core-unit/Unit';
 import UnitAction from '@civ-clone/core-unit/Action';
 import War from '@civ-clone/base-diplomacy-declaration-war/War';
+import promotion, { battleStrengths } from '../Rules/Unit/promotion';
 import { expect } from 'chai';
 import strength from '@civ-clone/core-unit/strength';
 
-// What a computer player's Knights attack a person's Archers with, `between` the two; or a person's a computer player's.
-const attackWith = async (
+// What a computer player's Knights attack a person's Archers with, `between` the two; or a person's a computer player's:
+//  in the battle, and by `strength`, which is what a computer player's estimate sees.
+const attacksWith = async (
   between: (setting: Setting) => void,
   { person = 'enemy' }: { person?: 'player' | 'enemy' } = {}
-): Promise<number> => {
+): Promise<{ battle: number; estimate: number }> => {
   const setting = await setUp(),
     { game, player, enemy, at } = setting;
 
@@ -34,20 +39,24 @@ const attackWith = async (
   );
   between(setting);
 
-  const [attack] = strength(
-    new Knight(null, player, at(3, 3), game.rules),
-    new Archer(null, enemy, at(4, 3), game.rules),
-    game.rules
-  );
+  const knight = new Knight(null, player, at(3, 3), game.rules),
+    archer = new Archer(null, enemy, at(4, 3), game.rules);
 
-  return attack.value();
+  return {
+    battle: battleStrengths(game.rules)(knight, archer)[0],
+    estimate: strength(knight, archer, game.rules)[0].value(),
+  };
 };
+
+const attackWith = async (
+  ...parameters: Parameters<typeof attacksWith>
+): Promise<number> => (await attacksWith(...parameters)).battle;
 
 const met = ({ game, player, enemy }: Setting): void => {
     game.interactions.register(new Contact(player, enemy, game.rules));
   },
   signed =
-    (Treaty: typeof Peace | typeof Ceasefire | typeof War) =>
+    (Treaty: typeof Alliance | typeof Peace | typeof Ceasefire | typeof War) =>
     (setting: Setting): void => {
       met(setting);
       setting.game.interactions.register(
@@ -81,6 +90,19 @@ describe('an attack that breaks a treaty (`unit_resolve_attack_break_treaty`)', 
     expect(await attackWith(met, { person: 'player' })).to.equal(4);
   });
 
+  it('isn’t doubled between allies, who can’t attack each other', async (): Promise<void> => {
+    expect(await attackWith(signed(Alliance))).to.equal(4);
+  });
+
+  it('isn’t in what `strength` gives, so a computer player doesn’t count on it', async (): Promise<void> => {
+    for (const between of [met, signed(Ceasefire), signed(Peace)]) {
+      expect(await attacksWith(between)).to.deep.equal({
+        battle: 8,
+        estimate: 4,
+      });
+    }
+  });
+
   it('isn’t doubled for barbarians', async (): Promise<void> => {
     expect(
       await attackWith((setting) => {
@@ -97,18 +119,19 @@ describe('an attack that breaks a treaty (`unit_resolve_attack_break_treaty`)', 
 
     game.clients.register(new AIClient(player), new Client(enemy));
     signed(Peace)(setting);
-    // Last of the `Strength` rules: what the battle is fought at.
+    // The strengths the battle is fought at.
     game.rules.register(
-      new Strength(
-        new Priority(9000),
+      new CombatResolver(
+        new Priority(0),
         new Effect(
           (
             attacker: Unit,
             defender: Unit,
-            attack: Attack,
-            defence: Defence
-          ): void => {
+            attack: Attack
+          ): CombatResult | undefined => {
             fought.push(attack.value());
+
+            return undefined;
           }
         )
       )
@@ -123,15 +146,46 @@ describe('an attack that breaks a treaty (`unit_resolve_attack_break_treaty`)', 
       .actions(archer.tile())
       .find((action: UnitAction) => action instanceof AttackAction)!;
 
-    fought.length = 0;
     attack.perform();
 
-    expect(fought.length).to.be.greaterThan(0);
-    expect(fought[0]).to.equal(8);
+    expect(fought).to.deep.equal([8]);
     expect(
       game.interactions
         .getByPlayers(player, enemy)
         .some((interaction) => interaction instanceof War)
     ).to.equal(true);
+  });
+
+  it('counts in the winner’s chance of becoming a veteran, as the original’s roll does', async (): Promise<void> => {
+    // The person's Archers win. Of 4 doubled and 3 at 8 steps to 1, 65 in 88; not doubled, 33 in 56.
+    const promoted = async (draw: number): Promise<boolean> => {
+      const setting = await setUp(),
+        { game, player, enemy, at } = setting;
+
+      game.clients.register(new AIClient(player), new Client(enemy));
+      signed(Peace)(setting);
+
+      const knight = new Knight(null, player, at(3, 3), game.rules),
+        archer = new Archer(null, enemy, at(4, 3), game.rules);
+
+      knight.moves().set(2);
+
+      const [rule] = promotion({
+        randomNumberGenerator: () => draw,
+        ruleRegistry: game.rules,
+        unitImprovementRegistry: game.unitImprovements,
+      });
+
+      rule.process(
+        knight,
+        archer,
+        new AttackAction(knight.tile(), archer.tile(), knight, game.rules)
+      );
+
+      return game.unitImprovements.getByUnit(archer).length > 0;
+    };
+
+    expect(await promoted(0.65)).to.equal(true);
+    expect(await promoted(0.9)).to.equal(false);
   });
 });

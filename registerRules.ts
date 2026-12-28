@@ -34,6 +34,7 @@ import action, {
   partisanPillageOrder,
   pillageOrder,
   pillageable,
+  notLetIn,
   treatyPartnerOf,
 } from './Rules/Unit/action';
 import forcedWar, { LIFECYCLE_BREAK_TREATY_RULE } from './Rules/Unit/forcedWar';
@@ -161,11 +162,14 @@ export const register = (game: Game): void => {
       removedOnActivate: [Fortified],
       // Missiles go aboard a submarine as a `SingleUse` unit.
       stowable: [Land, Air, SingleUse as unknown as typeof Unit],
-      partnerOf: treatyPartnerOf({
-        interactionRegistry: game.interactions,
-        tileImprovementRegistry: game.tileImprovements,
-        workedTileRegistry: game.workedTiles,
-      }),
+      partnerOf: notLetIn(
+        treatyPartnerOf({
+          interactionRegistry: game.interactions,
+          tileImprovementRegistry: game.tileImprovements,
+          workedTileRegistry: game.workedTiles,
+        }),
+        game.rules
+      ),
       shortStep,
       sparesStack: sparesStack(game.tileImprovements),
     }

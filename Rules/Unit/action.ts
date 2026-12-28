@@ -196,6 +196,7 @@ import { pillagedOwner } from '../../lib/nearestCity';
 import Player from '@civ-clone/core-player/Player';
 import { River } from '@civ-clone/civ2-world/TerrainFeatures';
 import RoutePlanner from '@civ-clone/base-unit-action-rules/lib/RoutePlanner';
+import mayEnterLand from '@civ-clone/base-diplomacy/lib/mayEnterLand';
 import mayBePillaged from '@civ-clone/base-unit-action-pillage/lib/mayBePillaged';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import { terrainConversions } from '../../lib/terrainConversions';
@@ -336,6 +337,24 @@ export const treatyPartnerOf = (
       : player;
   };
 };
+
+/**
+ * `partnerOf`, but for a partner whose land the game's rules let `unit` onto without breaking the treaty
+ *  (base-diplomacy's `MayEnterLand`, an add-on's say: none of the original's rules let anyone).
+ */
+export const notLetIn =
+  (
+    partnerOf: (unit: Unit, tile: Tile) => Player | null,
+    ruleRegistry: RuleRegistry
+  ): ((unit: Unit, tile: Tile) => Player | null) =>
+  (unit: Unit, tile: Tile): Player | null => {
+    const partner = partnerOf(unit, tile);
+
+    return partner !== null &&
+      mayEnterLand({ ruleRegistry }, unit, tile, partner)
+      ? null
+      : partner;
+  };
 
 // Each unit type's `@UNITS` row, by class.
 const rows = new Map<Function, UnitRow>(
@@ -583,13 +602,28 @@ export const getRules = ({
 
         return player === null || !allied(unit.player(), player);
       }))(),
-    {
-      movePartner,
-      onPartnersLand,
-      offPartnersLand,
-      pillagingPartnersLand,
-      notPillagingPartnersLand,
-    } = partnerCriteria({ unitRegistry }, partnerOf),
+    // A unit that a rule lets onto a partner's land breaks no treaty by walking there. Our own units on the tile already
+    //  let another follow them without asking, but not one that was let in: it doesn't bring an army in after it.
+    trespassed = notLetIn(partnerOf, ruleRegistry),
+    { movePartner, onPartnersLand, offPartnersLand } = partnerCriteria(
+      {
+        unitRegistry: {
+          getByTile: (tile: Tile): Unit[] =>
+            unitRegistry
+              .getByTile(tile)
+              .filter(
+                (unit: Unit): boolean =>
+                  partnerOf(unit, tile) === trespassed(unit, tile)
+              ),
+        } as UnitRegistry,
+      },
+      trespassed
+    ),
+    // Pillaging breaks it all the same, wherever they were let in.
+    { pillagingPartnersLand, notPillagingPartnersLand } = partnerCriteria(
+      { unitRegistry },
+      partnerOf
+    ),
     pillageCriteria = buildPillageCriteria(
       { tileImprovementRegistry },
       // An add-on's improvements too (`Pillageable`).

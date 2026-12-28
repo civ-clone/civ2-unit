@@ -7,12 +7,15 @@ import {
   scenarios,
   setUp,
 } from './lib/matrix';
+import { Road } from '@civ-clone/civ2-world/TileImprovements';
 import { SneakMove } from '@civ-clone/library-unit/Actions/SneakMove';
 import Impassable from '@civ-clone/core-world-path/Rules/Impassable';
+import MayEnterLand from '@civ-clone/base-diplomacy/Rules/MayEnterLand';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import Tile from '@civ-clone/core-world/Tile';
 import { TileOwnerRegistry } from '@civ-clone/core-territory/TileOwner';
 import Unit from '@civ-clone/core-unit/Unit';
+import Effect from '@civ-clone/core-rule/Effect';
 import { expect } from 'chai';
 
 // What a treaty partner holds, in a game with borders (core-territory; the Culture add-on), is kept off by land and by
@@ -114,6 +117,64 @@ describe("a treaty partner's borders", (): void => {
       'SneakMove',
       'AbortMove',
     ]);
+  });
+
+  it('lets a unit in where a rule says it may, its treaty kept, and still asks before it pillages', async (): Promise<void> => {
+    const letIn = (base: Scenario): Scenario => ({
+      ...held(base),
+      prepare: (setting) => {
+        held(base).prepare?.(setting);
+        setting.game.rules.register(
+          new MayEnterLand(
+            new Effect((unit: Unit): boolean => !(unit instanceof Settlers))
+          )
+        );
+      },
+    });
+
+    for (const [base, UnitType, name] of [
+      [alongside, Sail, 'Move'],
+      [ashore, Warrior, 'Disembark'],
+    ] as const) {
+      const { game, unit, to, from } = await setUp(
+        letIn(base),
+        UnitType as any
+      );
+
+      expect(game.rules.process(Impassable, unit, to, from)).to.not.include(
+        true
+      );
+
+      const action = unit
+        .actions(to)
+        .find((action) => action.constructor.name === name)!;
+
+      expect(
+        unit.actions(to).some((action) => action instanceof SneakMove)
+      ).to.equal(false);
+
+      action.perform();
+
+      expect(unit.tile()).to.equal(to);
+      expect(atPeace(game)).to.equal(true);
+
+      if (UnitType === Warrior) {
+        // One the rule doesn't let in isn't brought in by one that was.
+        const settlers = new Settlers(null, unit.player(), from, game.rules);
+
+        expect(game.rules.process(Impassable, settlers, to, from)).to.include(
+          true
+        );
+
+        // The land it stands on is still its partner's.
+        game.tileImprovements.register(new Road(to, game.rules));
+        unit.moves().set(1);
+
+        expect(unit.actions(to).map((action) => action.constructor.name))
+          .to.include('SneakPillage')
+          .and.not.include('Pillage');
+      }
+    }
   });
 
   it('takes a ship in with its cargo, and breaks the treaty', async (): Promise<void> => {

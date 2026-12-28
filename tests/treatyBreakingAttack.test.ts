@@ -157,7 +157,7 @@ describe('an attack that breaks a treaty (`unit_resolve_attack_break_treaty`)', 
   });
 
   it('counts in the winner’s chance of becoming a veteran, as the original’s roll does', async (): Promise<void> => {
-    // The person's Archers win. Of 4 doubled and 3 at 8 steps to 1, 65 in 88; not doubled, 33 in 56.
+    // The person's Archers win. An attack of 8 against 2, at 8 steps to 1: 65 in 80. Not doubled, 33 in 48.
     const promoted = async (draw: number): Promise<boolean> => {
       const setting = await setUp(),
         { game, player, enemy, at } = setting;
@@ -185,7 +185,7 @@ describe('an attack that breaks a treaty (`unit_resolve_attack_break_treaty`)', 
       return game.unitImprovements.getByUnit(archer).length > 0;
     };
 
-    expect(await promoted(0.65)).to.equal(true);
+    expect(await promoted(0.75)).to.equal(true);
     expect(await promoted(0.9)).to.equal(false);
   });
 });

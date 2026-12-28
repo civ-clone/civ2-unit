@@ -10,6 +10,14 @@ export interface TheftDependencies {
 /** The advances a thief wants in a space race: those the spaceship's three groups of parts need, and Fusion Power. */
 export declare const spaceshipAdvances: (typeof Advance)[];
 /**
+ * Whether a random theft by `thief` looks for the spaceship's advances: a space race is on, and it isn't a computer
+ *  player below Prince.
+ */
+export declare const seeksSpaceshipAdvances: (
+  thief: Player,
+  diplomacy?: Dependencies
+) => boolean;
+/**
  * The advance a random theft takes: with no space race, the first `thief` could take, walking `theftOrder` on and round
  *  from a drawn slot. In a race the walk goes on to the first of `spaceshipAdvances`; with none to take, it has gone all
  *  the way round, and the thief is left with the last it passed. A computer player below Prince takes the first

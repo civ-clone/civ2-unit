@@ -39,6 +39,19 @@ export const spaceshipAdvances: (typeof Advance)[] = [
 ];
 
 /**
+ * Whether a random theft by `thief` looks for the spaceship's advances: a space race is on, and it isn't a computer
+ *  player below Prince.
+ */
+export const seeksSpaceshipAdvances = (
+  thief: Player,
+  diplomacy?: Dependencies
+): boolean =>
+  diplomacy !== undefined &&
+  (isHuman(thief, diplomacy.clientRegistry) ||
+    levelOf(diplomacy.gameDifficultyRegistry) >= Prince.level()) &&
+  raceActive(diplomacy);
+
+/**
  * The advance a random theft takes: with no space race, the first `thief` could take, walking `theftOrder` on and round
  *  from a drawn slot. In a race the walk goes on to the first of `spaceshipAdvances`; with none to take, it has gone all
  *  the way round, and the thief is left with the last it passed. A computer player below Prince takes the first
@@ -53,13 +66,7 @@ export const randomTheft = (
     playerResearchRegistry = playerResearchRegistryInstance,
   }: TheftDependencies = {}
 ): typeof Advance | null => {
-  const racing =
-    diplomacy !== undefined &&
-    (isHuman(thief, diplomacy.clientRegistry) ||
-      levelOf(diplomacy.gameDifficultyRegistry) >= Prince.level()) &&
-    raceActive(diplomacy);
-
-  if (!racing) {
+  if (!seeksSpaceshipAdvances(thief, diplomacy)) {
     return firstStealableAdvance(
       thief,
       victim,

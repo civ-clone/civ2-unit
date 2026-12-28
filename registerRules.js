@@ -38,6 +38,7 @@ const paradropRules_1 = require("@civ-clone/base-unit-action-paradrop/lib/paradr
 const mayBePillaged_1 = require("@civ-clone/base-unit-action-pillage/lib/mayBePillaged");
 const pillageTarget_1 = require("@civ-clone/base-unit-action-pillage/lib/pillageTarget");
 const promotion_1 = require("./Rules/Unit/promotion");
+const sharedWork_1 = require("./Rules/Unit/sharedWork");
 const workRate_1 = require("./Rules/Unit/workRate");
 const build_1 = require("./Rules/City/build");
 const buildCost_1 = require("./Rules/City/buildCost");
@@ -345,7 +346,7 @@ const register = (game) => {
         transportRegistry: game.transports,
         unitImprovementRegistry: game.unitImprovements,
         unitRegistry: game.units,
-    }), ...(0, workRate_1.default)(), ...(0, paradropRules_1.default)('civ2-unit', {
+    }), ...(0, workRate_1.default)(), ...(0, sharedWork_1.default)(game.units), ...(0, paradropRules_1.default)('civ2-unit', {
         unitImprovementRegistry: game.unitImprovements,
     }), ...(0, airliftRules_1.default)('civ2-unit', {
         pendingEffectRegistry: game.pendingEffects,

@@ -7,3 +7,6 @@ export declare const REPEAT_UNIT_RULE: string;
  *  whatever else asks (a paid upgrade, the Civilopedia).
  */
 export declare const UPGRADE_TARGET_RULE = 'civ2-unit:unit/upgrade-target';
+/** A city builds what replaced a unit that has gone obsolete (`Rules/City/obsoleteBuild`), as part of `OBSOLESCENCE`. */
+export declare const OBSOLETE_BUILD_REPLACED_RULE =
+  'civ2-unit:city/process-yield/replace-obsolete-build';

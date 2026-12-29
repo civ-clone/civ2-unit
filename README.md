@@ -92,6 +92,11 @@ offered on an irrigated square, so a unit is offered one or the other; a client 
 - **Communism:** a Diplomat or Spy (the diplomacy role) built in a city under Communism is a veteran
   (`Rules/Unit/created`, `city_process_production_unit`). Survey Q23 follows the code, which tests the role, so Spies
   are built veteran too. Barracks, Port Facility, Airport and their wonders are civ2-city-improvement's.
+- **Obsolete builds** (`Rules/City/obsoleteBuild`, `city_process_production_unit`): each turn, before its shields are
+  added, a city building a unit its player's advances have made obsolete builds the first `@UNITS` row of the same role
+  that the same advance allows instead, with the shields it has, and `city:building-replaced` (build, old unit, new) is
+  emitted. A unit with no such row (the Explorer) is completed as it is. The original takes one step along the table a
+  turn; here a replacement that is obsolete too gives way at once.
 - **Upgrades** (`lib/upgrade`): `upgradeOptions(registries)` gives base-unit-upgrade's `upgradeUnits` this table's
   obsoleting advance, prerequisite, hold and role per type, in `@UNITS` order, and defensive units weaker than
   Musketeers upgrading with Gunpowder (`civ_leonardo_upgrade`). Pass the game's `transportRegistry` and rules, which a

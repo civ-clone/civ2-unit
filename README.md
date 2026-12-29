@@ -39,7 +39,14 @@ the lifecycle rules and the action table.
   land unit or a helicopter takes an empty city, a ship or other aircraft doesn't.
 - **A city that loses a defender** loses one citizen, by this package's rule alone (civ2-city has none of its own).
 - **Nuclear attack:** another player's city with SDI Defense within 3 (`map_distance`) of the target stops it
-  (`unit:nuclear-stopped` tells the client).
+  (`unit:nuclear-stopped` tells the client). One that goes off takes, from each of the 9 tiles on land with no city, any
+  fortress, and 1 time in 2 each the railroad (not the road), the mine and the irrigation, or only the farmland where
+  there is some (`Rules/Unit/detonatedImprovements`, `nuclear_blast`). An airbase stands: the original's test is for a
+  fortress alone.
+- **Breaking a treaty:** an attack on a person's unit is doubled under a ceasefire or peace, or where the two have met
+  and aren't at war (`Rules/Unit/treatyBreakingAttack`, `unit_resolve_attack_break_treaty`). It's a
+  `BattleStrength` rule: part of the battle and of the winner's chance of becoming a veteran, but not of `strength`, so a
+  computer player's estimate leaves it out, as the original's does.
 
 ## Healing, fuel and moves
 
@@ -50,6 +57,11 @@ the lifecycle rules and the action table.
   turn, never its last hit point. Distances are `lib/distance`'s `map_distance`.
 - **Damaged movement:** moves × hit points left, in thirds, rounded up to a whole move, at least 1 on land and 2 at sea;
   aircraft aren't slowed (`unit_max_moves`).
+- **Nuclear Power:** its player's ships have 1 more move, before damage slows them (`Rules/Unit/nuclearPower`).
+- **Disbanding in a city:** a unit adds half its `@UNITS` cost to what the city is building
+  (`lib/disbandProduction`, `unit_cmd_disband`); the order's `production` says how much first. A computer player's counts
+  at its city's own shield rows (`ai_assess_unit_upgrade`). What's aboard adds nothing, and nor does a unit lost because
+  its home can't support it.
 - **Fuel** (`Rules/Unit/fuel`, base-unit-fuel, `unit_move_dir_air_fuel`): counted when an aircraft runs out of moves
   away from its player's city, an airbase or a carrier (a missile also a submarine); it crashes at its range, and the
   client hears `unit:out-of-fuel`. Helicopters (range 0) need none.
@@ -190,7 +202,7 @@ From OpenCiv2 `src/auto/unit_spy.cpp` and `unit_caravan_enter_city` (`unit.cpp:3
 
 ## Not here
 
-- The original's barbarian odds, the treaty-breaking "sneak attack" ×2, and an AI attacker's extra fuel count after a
+- The original's barbarian odds, and an AI attacker's extra fuel count after a
   win.
 - A computer player's units attacking across a treaty: the original's computer units never do (they stop, and the AI
   breaks treaties through its own rolls); here the rows are offered to anyone, and the AI client decides.

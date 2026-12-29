@@ -17,14 +17,19 @@ export interface SdiDefenceDependencies {
   engine?: Engine;
 }
 /**
- * The detonation `vetoes`: another player's city with SDI Defense within `SDI_DEFENCE_RADIUS` of the target, by
- *  `map_distance`, stops a nuclear attack and the missile is lost (`unit_nuclear_attack`). The client hears
- *  `unit:nuclear-stopped` as well as the detonation it is told of either way. Only a missile: a Spy's planted device
- *  isn't stopped (`unit_nuclear_attack(civ, x, y, 0)`, `unit_spy.cpp:687`).
+ * Whether another player's city with SDI Defense within `SDI_DEFENCE_RADIUS` of the target, by `map_distance`, stops a
+ *  nuclear attack (`unit_nuclear_attack`). Only a missile: a Spy's planted device isn't stopped
+ *  (`unit_nuclear_attack(civ, x, y, 0)`, `unit_spy.cpp:687`).
  */
-export declare const sdiDefenceVetoes: ({
+export declare const stoppedBySdiDefence: ({
   cityImprovementRegistry,
   cityRegistry,
-  engine,
 }?: SdiDefenceDependencies) => (unit: Unit, tile: Tile) => boolean;
+/**
+ * The detonation `vetoes`: a missile `stoppedBySdiDefence` is lost, and the client hears `unit:nuclear-stopped` as well
+ *  as the detonation it is told of either way.
+ */
+export declare const sdiDefenceVetoes: (
+  dependencies?: SdiDefenceDependencies
+) => (unit: Unit, tile: Tile) => boolean;
 export default sdiDefenceVetoes;

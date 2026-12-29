@@ -15,6 +15,8 @@ import InactiveUnit from '@civ-clone/base-player-action-inactive-unit/InactiveUn
 import Land from '@civ-clone/base-unit-type-land/Land';
 import Move from '@civ-clone/base-unit-action-move/Move';
 import { OBSOLESCENCE } from './RuleSets';
+import { OBSOLETE_BUILD_REPLACED_RULE } from './RuleIds';
+import obsoleteBuild from './Rules/City/obsoleteBuild';
 import { Requirement } from '@civ-clone/core-requirement/Requirement';
 import RuleSet from '@civ-clone/core-rule/RuleSet';
 import { SneakAttack, SneakMove, SneakPillage } from './Actions';
@@ -230,12 +232,21 @@ export const register = (game: Game): void => {
     ...buildRequirements
   );
 
-  // Units going obsolete, as a set a game can switch off.
+  // Units going obsolete, as a set a game can switch off, with what becomes of one a city is building.
   game.ruleSets.register(
     new RuleSet(
       OBSOLESCENCE,
-      ...obsoletedBy.map((entry: Requirement): string => entry.id)
+      ...obsoletedBy.map((entry: Requirement): string => entry.id),
+      OBSOLETE_BUILD_REPLACED_RULE
     )
+  );
+
+  game.rules.register(
+    ...obsoleteBuild({
+      cityBuildRegistry: game.cityBuilds,
+      engine: game.engine,
+      playerResearchRegistry: game.playerResearch,
+    })
   );
 
   const cityUnits = cityUnitRules(

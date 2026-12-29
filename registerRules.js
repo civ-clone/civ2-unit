@@ -15,6 +15,8 @@ const InactiveUnit_1 = require("@civ-clone/base-player-action-inactive-unit/Inac
 const Land_1 = require("@civ-clone/base-unit-type-land/Land");
 const Move_1 = require("@civ-clone/base-unit-action-move/Move");
 const RuleSets_1 = require("./RuleSets");
+const RuleIds_1 = require("./RuleIds");
+const obsoleteBuild_1 = require("./Rules/City/obsoleteBuild");
 const RuleSet_1 = require("@civ-clone/core-rule/RuleSet");
 const Actions_1 = require("./Actions");
 const promotions_1 = require("@civ-clone/core-unit-promotion/promotions");
@@ -163,8 +165,13 @@ const register = (game) => {
     }));
     // Which units a city may build, from the entries in `Requirements`, through the game's `requirements`.
     game.requirements.add((0, buildRules_1.deriveBuildRules)(game.playerResearch), ...Requirements_1.default);
-    // Units going obsolete, as a set a game can switch off.
-    game.ruleSets.register(new RuleSet_1.default(RuleSets_1.OBSOLESCENCE, ...Requirements_1.obsoletedBy.map((entry) => entry.id)));
+    // Units going obsolete, as a set a game can switch off, with what becomes of one a city is building.
+    game.ruleSets.register(new RuleSet_1.default(RuleSets_1.OBSOLESCENCE, ...Requirements_1.obsoletedBy.map((entry) => entry.id), RuleIds_1.OBSOLETE_BUILD_REPLACED_RULE));
+    game.rules.register(...(0, obsoleteBuild_1.default)({
+        cityBuildRegistry: game.cityBuilds,
+        engine: game.engine,
+        playerResearchRegistry: game.playerResearch,
+    }));
     const cityUnits = (0, cityUnitRules_1.default)('civ2-unit', {
         cityBuildRegistry: game.cityBuilds,
         cityGrowthRegistry: game.cityGrowth,

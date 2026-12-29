@@ -60,7 +60,8 @@ export const replacementOf = (UnitType: typeof Unit): typeof Unit | null => {
  * It emits `city:building-replaced`, with the build, the old unit and the new, as the original tells a person.
  *
  * One difference: the original takes one step a turn along the table, even to a unit that is obsolete too. Here a
- *  replacement the city can't build gives way at once to its own, since `CityBuild` builds only what is available.
+ *  replacement the city can't build gives way at once to its own, since `CityBuild` builds only what is available. For
+ *  the same reason a Chariot is completed as it is once its player knows Chivalry, whose Knights outclass the Elephant.
  */
 export const getRules = ({
   cityBuildRegistry = cityBuildRegistryInstance,

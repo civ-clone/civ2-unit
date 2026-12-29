@@ -96,7 +96,8 @@ offered on an irrigated square, so a unit is offered one or the other; a client 
   added, a city building a unit its player's advances have made obsolete builds the first `@UNITS` row of the same role
   that the same advance allows instead, with the shields it has, and `city:building-replaced` (build, old unit, new) is
   emitted. A unit with no such row (the Explorer) is completed as it is. The original takes one step along the table a
-  turn; here a replacement that is obsolete too gives way at once.
+  turn; here a replacement that is obsolete too gives way at once, and a Chariot is completed as it is when its
+  player also knows Chivalry, whose Knights keep the Elephant out of the build list.
 - **Upgrades** (`lib/upgrade`): `upgradeOptions(registries)` gives base-unit-upgrade's `upgradeUnits` this table's
   obsoleting advance, prerequisite, hold and role per type, in `@UNITS` order, and defensive units weaker than
   Musketeers upgrading with Gunpowder (`civ_leonardo_upgrade`). Pass the game's `transportRegistry` and rules, which a

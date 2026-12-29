@@ -37,7 +37,8 @@ exports.replacementOf = replacementOf;
  * It emits `city:building-replaced`, with the build, the old unit and the new, as the original tells a person.
  *
  * One difference: the original takes one step a turn along the table, even to a unit that is obsolete too. Here a
- *  replacement the city can't build gives way at once to its own, since `CityBuild` builds only what is available.
+ *  replacement the city can't build gives way at once to its own, since `CityBuild` builds only what is available. For
+ *  the same reason a Chariot is completed as it is once its player knows Chivalry, whose Knights outclass the Elephant.
  */
 const getRules = ({ cityBuildRegistry = CityBuildRegistry_1.instance, engine = Engine_1.instance, playerResearchRegistry = PlayerResearchRegistry_1.instance, } = {}) => {
     const isObsolete = (player, UnitType) => {

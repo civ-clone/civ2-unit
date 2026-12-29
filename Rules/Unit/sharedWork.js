@@ -46,7 +46,7 @@ exports.terrainJobs = [
  *  workers there is only one other to take from.
  *
  * What a worker has done is its own (`counter`), and nothing but finishing a job or being taken over from clears it: it
- *  goes with the worker when it leaves, dies with it, and counts towards whatever job it's given next.
+ *  goes with the worker when it leaves or changes sides, dies with it, and counts towards whatever job it's given next.
  */
 const getRules = (unitRegistry = UnitRegistry_1.instance) => [
     new SharedJob_1.default('civ2-unit:unit/shared-job/terrain-work', new Criterion_1.default((BusyRule) => exports.terrainJobs.includes(BusyRule)), new Effect_1.default(() => true)),

@@ -15,7 +15,7 @@ export declare const terrainJobs: (typeof Busy)[];
  *  workers there is only one other to take from.
  *
  * What a worker has done is its own (`counter`), and nothing but finishing a job or being taken over from clears it: it
- *  goes with the worker when it leaves, dies with it, and counts towards whatever job it's given next.
+ *  goes with the worker when it leaves or changes sides, dies with it, and counts towards whatever job it's given next.
  */
 export declare const getRules: (
   unitRegistry?: UnitRegistry

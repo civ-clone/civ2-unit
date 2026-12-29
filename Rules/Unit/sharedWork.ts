@@ -18,7 +18,7 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import PlantingForest from '@civ-clone/base-unit-action-plant-forest/Rules/PlantingForest';
 import SharedJob from '@civ-clone/core-unit/Rules/SharedJob';
-import SharedWork from '@civ-clone/core-unit/Rules/SharedWork';
+import SharedWork, { WorkSharing } from '@civ-clone/core-unit/Rules/SharedWork';
 import TransformingTerrain from '@civ-clone/base-unit-action-transform-terrain/Rules/TransformingTerrain';
 import Unit from '@civ-clone/core-unit/Unit';
 
@@ -50,7 +50,7 @@ export const terrainJobs: (typeof Busy)[] = [
  *  workers there is only one other to take from.
  *
  * What a worker has done is its own (`counter`), and nothing but finishing a job or being taken over from clears it: it
- *  goes with the worker when it leaves, dies with it, and counts towards whatever job it's given next.
+ *  goes with the worker when it leaves or changes sides, dies with it, and counts towards whatever job it's given next.
  */
 export const getRules = (
   unitRegistry: UnitRegistry = unitRegistryInstance
@@ -64,11 +64,13 @@ export const getRules = (
   ),
   new SharedWork(
     'civ2-unit:unit/shared-work',
-    new Effect(() => ({
-      keepsWork: true,
-      takesFrom: (unit: Unit, others: Unit[]): Unit[] => others.slice(-1),
-      units: unitRegistry,
-    }))
+    new Effect(
+      (): WorkSharing => ({
+        keepsWork: true,
+        takesFrom: (unit: Unit, others: Unit[]): Unit[] => others.slice(-1),
+        units: unitRegistry,
+      })
+    )
   ),
 ];
 

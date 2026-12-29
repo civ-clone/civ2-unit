@@ -13,7 +13,7 @@ import Terrain from '@civ-clone/core-terrain/Terrain';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { expect } from 'chai';
-import { setUp } from './lib/game';
+import { addPlayer, setUp } from './lib/game';
 import { terrainJobs } from '../Rules/Unit/sharedWork';
 
 describe('workers sharing a job (civ-clone/web-renderer#1059)', function (): void {
@@ -97,6 +97,21 @@ describe('workers sharing a job (civ-clone/web-renderer#1059)', function (): voi
     workers.forEach((unit) => unit.busy()!.process());
     // The first took the third's; the second took the third's, now none; and the third the second's.
     expect(work()).to.deep.equal([8, 0, 4]);
+  });
+
+  it('has what a bribed worker has done go with it to its new owner', async (): Promise<void> => {
+    const { at, game, order, turnsLeft, worker } = await start(Hills),
+      unit = worker(Settlers, at(0, 0)),
+      briber = addPlayer(game);
+
+    order(BuildRoad, unit);
+    unit.transfer(briber);
+    expect(unit.busy()).to.equal(null);
+    game.turn.increment();
+    order(BuildRoad, unit);
+    // A road on Hills takes 4: 2 done, and 2 to do.
+    expect(turnsLeft(unit)).to.equal(2);
+    expect(game.pendingEffects.getByTarget(unit).length).to.equal(1);
   });
 
   it('shares every terrain job, and no other', async (): Promise<void> => {

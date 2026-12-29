@@ -57,6 +57,7 @@ import paradropRules from '@civ-clone/base-unit-action-paradrop/lib/paradropRule
 import mayBePillaged from '@civ-clone/base-unit-action-pillage/lib/mayBePillaged';
 import pillageTarget from '@civ-clone/base-unit-action-pillage/lib/pillageTarget';
 import promotion from './Rules/Unit/promotion';
+import sharedWork from './Rules/Unit/sharedWork';
 import workRate from './Rules/Unit/workRate';
 import build from './Rules/City/build';
 import buildCost from './Rules/City/buildCost';
@@ -502,6 +503,7 @@ export const register = (game: Game): void => {
       unitRegistry: game.units,
     }),
     ...workRate(),
+    ...sharedWork(game.units),
     ...paradropRules('civ2-unit', {
       unitImprovementRegistry: game.unitImprovements,
     }),

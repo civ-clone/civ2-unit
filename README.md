@@ -67,7 +67,9 @@ the lifecycle rules and the action table.
   client hears `unit:out-of-fuel`. Helicopters (range 0) need none.
 - **Triremes** are lost out of sight of land 1 in 2, 1 in 4 with Seafaring, 1 in 8 with Navigation too, never with the
   Lighthouse (`lib/coastBound`), for every player.
-- **Work:** Engineers work at twice the rate (`WorkRate`).
+- **Work:** Engineers work at twice the rate (`WorkRate`). Workers on a tile put their work on the same terrain job together
+  (`Rules/Unit/sharedWork`, core-unit's `SharedJob` and `SharedWork`; `unit.cpp`:1536-1566): each takes over what the
+  first other has done as it works, and what a worker has done stays its own when it leaves, even for another job.
 
 ## Orders added in M2b
 

@@ -16,6 +16,7 @@ import Fortifying from '@civ-clone/base-unit-action-fortify/Rules/Fortifying';
 import isWaitingAboard from '../../lib/isWaitingAboard';
 import Transferred from '@civ-clone/core-unit/Rules/Transferred';
 import Unit from '@civ-clone/core-unit/Unit';
+import { countsWork } from '@civ-clone/core-unit/sharedWork';
 import { generateKey } from '@civ-clone/core-strategy/StrategyNote';
 
 /** What a unit's standing orders are kept under: a GoTo, a route to build, Auto and Explore. */
@@ -50,10 +51,15 @@ export const getRules = (
         return;
       }
 
-      // Work it had begun is written off, or a saved game would take it up again in place of what it does next.
+      // Work it had begun is written off, or a saved game would take it up again in place of what it does next. Not the
+      //  terrain work it has done, which goes with it to its new owner: nothing here clears its `counter`
+      //  (`unit_bribe_transfer`, `unit_spy.cpp`:1023-1046; `city.cpp`:2043-2054), and it counts towards its next job
+      //  (`Rules/Unit/sharedWork`, civ-clone/web-renderer#1059).
       pendingEffectRegistry
         .getByTarget(unit)
-        .filter((effect) => effect.data().endTurn !== undefined)
+        .filter(
+          (effect) => effect.data().endTurn !== undefined && !countsWork(effect)
+        )
         .forEach((effect) => pendingEffectRegistry.unregister(effect));
       unit.setBusy();
       unit.setStatus(null);

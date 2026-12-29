@@ -22,6 +22,7 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import { RequirementRegistry } from '@civ-clone/core-requirement/RequirementRegistry';
 import { WonderRegistry } from '@civ-clone/core-wonder/WonderRegistry';
 import { ClientRegistry } from '@civ-clone/core-client/ClientRegistry';
+import { GameDifficultyRegistry } from '@civ-clone/core-difficulty/GameDifficultyRegistry';
 import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
@@ -67,6 +68,7 @@ export interface ActionDependencies {
   cityNameRegistry?: CityNameRegistry;
   cityRegistry?: CityRegistry;
   engine?: Engine;
+  gameDifficultyRegistry?: GameDifficultyRegistry;
   interactionRegistry?: InteractionRegistry;
   pathFinderRegistry?: PathFinderRegistry;
   manhattanProjectBuilt?: () => boolean;
@@ -110,6 +112,7 @@ export declare const getRules: ({
   cityNameRegistry,
   cityRegistry,
   engine,
+  gameDifficultyRegistry,
   interactionRegistry,
   pathFinderRegistry,
   pendingEffectRegistry,

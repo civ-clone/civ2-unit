@@ -238,7 +238,8 @@ describe('unit actions', function (): void {
     //  asked about: disembark asks whose land it is last, and its sneak and abort forms what it asks. 260092 since
     //  terrain jobs ask the `CanImprove` rules after `Available`, and a bribe whether the unit can be bribed
     //  (base-unit-action-rules 0.1.13, civ-clone/web-renderer#2113), in the cells where their earlier criteria hold.
-    expect(count).to.equal(260092);
+    //  260636 since a ship's moves ask whether its player knows Nuclear Power (civ-clone/web-renderer#2440).
+    expect(count).to.equal(260636);
   });
 });
 

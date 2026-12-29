@@ -39,6 +39,10 @@ import action, {
 } from './Rules/Unit/action';
 import forcedWar, { LIFECYCLE_BREAK_TREATY_RULE } from './Rules/Unit/forcedWar';
 import Rule from '@civ-clone/core-rule/Rule';
+import detonatedImprovements from './Rules/Unit/detonatedImprovements';
+import disbanded from './Rules/Unit/disbanded';
+import nuclearPower from './Rules/Unit/nuclearPower';
+import treatyBreakingAttack from './Rules/Unit/treatyBreakingAttack';
 import defeated, {
   sparesStack,
   sparesStackDescription,
@@ -69,6 +73,7 @@ import City from '@civ-clone/core-city/City';
 import SingleUse from '@civ-clone/base-unit-trait-single-use/SingleUse';
 import { describedRule } from './lib/describedRule';
 import sdiDefenceVetoes, {
+  stoppedBySdiDefence,
   SDI_DEFENCE_DESCRIBED_RULE,
   sdiDefenceDescription,
 } from './lib/sdiDefence';
@@ -184,6 +189,7 @@ export const register = (game: Game): void => {
       cityNameRegistry: game.cityNames,
       cityRegistry: game.cities,
       engine: game.engine,
+      gameDifficultyRegistry: game.difficulty,
       interactionRegistry: game.interactions,
       pathFinderRegistry: game.pathFinders,
       pendingEffectRegistry: game.pendingEffects,
@@ -342,6 +348,16 @@ export const register = (game: Game): void => {
           ? describedRule(rule, sdiDefenceDescription())
           : rule
     ),
+    ...detonatedImprovements({
+      cityRegistry: game.cities,
+      randomNumberGenerator: game.rng,
+      ruleRegistry: game.rules,
+      tileImprovementRegistry: game.tileImprovements,
+      stopped: stoppedBySdiDefence({
+        cityImprovementRegistry: game.cityImprovements,
+        cityRegistry: game.cities,
+      }),
+    }),
     ...lifecycle.expectedMovementCost,
     ...lifecycle.shortStepChance,
     ...lifecycle.impassable,
@@ -453,6 +469,7 @@ export const register = (game: Game): void => {
       unitImprovementRegistry: game.unitImprovements,
       wonderRegistry: game.wonders,
     }),
+    ...treatyBreakingAttack(game.interactions, game.clients),
     // Battles in rounds, their firepower changes and the choice of defender.
     ...combat({
       cityImprovementRegistry: game.cityImprovements,
@@ -500,6 +517,8 @@ export const register = (game: Game): void => {
         unit instanceof Partisan ? partisanPillageOrder : pillageOrder
     ),
     ...unitYield(game.unitImprovements, game.rules, game.transports),
+    ...nuclearPower(game.playerResearch),
+    ...disbanded(game.cities, game.cityBuilds),
     ...lifecycle.unsupported,
     ...lifecycle.validateMove
   );

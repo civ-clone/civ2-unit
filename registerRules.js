@@ -28,6 +28,10 @@ const incited_1 = require("@civ-clone/civ2-city/Rules/City/incited");
 const Veteran_1 = require("@civ-clone/base-unit-improvement-veteran/UnitImprovements/Veteran");
 const action_1 = require("./Rules/Unit/action");
 const forcedWar_1 = require("./Rules/Unit/forcedWar");
+const detonatedImprovements_1 = require("./Rules/Unit/detonatedImprovements");
+const disbanded_1 = require("./Rules/Unit/disbanded");
+const nuclearPower_1 = require("./Rules/Unit/nuclearPower");
+const treatyBreakingAttack_1 = require("./Rules/Unit/treatyBreakingAttack");
 const defeated_1 = require("./Rules/Unit/defeated");
 const Units_1 = require("./Units");
 const airliftRules_1 = require("@civ-clone/base-unit-action-airlift/lib/airliftRules");
@@ -130,6 +134,7 @@ const register = (game) => {
         cityNameRegistry: game.cityNames,
         cityRegistry: game.cities,
         engine: game.engine,
+        gameDifficultyRegistry: game.difficulty,
         interactionRegistry: game.interactions,
         pathFinderRegistry: game.pathFinders,
         pendingEffectRegistry: game.pendingEffects,
@@ -239,7 +244,16 @@ const register = (game) => {
         }),
     }).map((rule) => rule.id() === sdiDefence_1.SDI_DEFENCE_DESCRIBED_RULE
         ? (0, describedRule_1.describedRule)(rule, (0, sdiDefence_1.sdiDefenceDescription)())
-        : rule), ...lifecycle.expectedMovementCost, ...lifecycle.shortStepChance, ...lifecycle.impassable, ...lifecycle.halted, ...lifecycle.lostAtSea, 
+        : rule), ...(0, detonatedImprovements_1.default)({
+        cityRegistry: game.cities,
+        randomNumberGenerator: game.rng,
+        ruleRegistry: game.rules,
+        tileImprovementRegistry: game.tileImprovements,
+        stopped: (0, sdiDefence_1.stoppedBySdiDefence)({
+            cityImprovementRegistry: game.cityImprovements,
+            cityRegistry: game.cities,
+        }),
+    }), ...lifecycle.expectedMovementCost, ...lifecycle.shortStepChance, ...lifecycle.impassable, ...lifecycle.halted, ...lifecycle.lostAtSea, 
     // base-unit-lifecycle's moved rules but its `break-peace-treaty`, which `forcedWar` replaces.
     ...(0, movedRules_1.default)('civ2-unit', {
         cityRegistry: game.cities,
@@ -315,7 +329,7 @@ const register = (game) => {
         tileImprovementRegistry: game.tileImprovements,
         unitImprovementRegistry: game.unitImprovements,
         wonderRegistry: game.wonders,
-    }), 
+    }), ...(0, treatyBreakingAttack_1.default)(game.interactions, game.clients), 
     // Battles in rounds, their firepower changes and the choice of defender.
     ...(0, combat_1.default)({
         cityImprovementRegistry: game.cityImprovements,
@@ -350,7 +364,7 @@ const register = (game) => {
         unitImprovementRegistry: game.unitImprovements,
     }), ...(0, airliftRules_1.default)('civ2-unit', {
         pendingEffectRegistry: game.pendingEffects,
-    }), (0, pillageTarget_1.default)('civ2-unit', (0, mayBePillaged_1.default)(game.rules, action_1.pillageable), (unit) => unit instanceof Units_1.Partisan ? action_1.partisanPillageOrder : action_1.pillageOrder), ...(0, yield_1.default)(game.unitImprovements, game.rules, game.transports), ...lifecycle.unsupported, ...lifecycle.validateMove);
+    }), (0, pillageTarget_1.default)('civ2-unit', (0, mayBePillaged_1.default)(game.rules, action_1.pillageable), (unit) => unit instanceof Units_1.Partisan ? action_1.partisanPillageOrder : action_1.pillageOrder), ...(0, yield_1.default)(game.unitImprovements, game.rules, game.transports), ...(0, nuclearPower_1.default)(game.playerResearch), ...(0, disbanded_1.default)(game.cities, game.cityBuilds), ...lifecycle.unsupported, ...lifecycle.validateMove);
 };
 exports.register = register;
 // The plugin loader imports each package for this side effect.
